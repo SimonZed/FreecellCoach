@@ -11,8 +11,17 @@ venv/
 
 # Journaux et fichiers SQLite transitoires
 data/*.log
+data/*.log.*
 data/*.db-wal
 data/*.db-shm
+data/*.db.bak-*
+
+# Base de travail (la seed est dans data/seed/)
+data/freecell.db
+
+# Outils Python
+.ruff_cache/
+*.egg-info/
 
 # Sortie PyInstaller
 build/
