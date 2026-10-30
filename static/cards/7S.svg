@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252" role="img" aria-label="7 de S">
+  <rect x="1.5" y="1.5" width="177" height="249" rx="13" fill="#fffdf6" stroke="#d7cebb" stroke-width="3"/>
+  <rect x="8" y="8" width="164" height="236" rx="9" fill="none" stroke="#eee6d6" stroke-width="1.5"/>
+  <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#1d1d1f">7</text>
+  <g transform="translate(16,32) scale(0.2)" fill="#1d1d1f"><path d="M50 4 C31 29 8 45 8 63 C8 79 24 87 36 78 C43 73 44 66 44 60 C44 74 39 86 31 94 L69 94 C61 86 56 74 56 60 C56 66 57 73 64 78 C76 87 92 79 92 63 C92 45 69 29 50 4 Z"/></g>
+  <g transform="translate(180,252) rotate(180)">
+    <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#1d1d1f">7</text>
+    <g transform="translate(16,32) scale(0.2)" fill="#1d1d1f"><path d="M50 4 C31 29 8 45 8 63 C8 79 24 87 36 78 C43 73 44 66 44 60 C44 74 39 86 31 94 L69 94 C61 86 56 74 56 60 C56 66 57 73 64 78 C76 87 92 79 92 63 C92 45 69 29 50 4 Z"/></g>
+  </g>
+  <g opacity="0.98"><g transform="translate(50,67) scale(1.08)" fill="#1d1d1f"><path d="M50 4 C31 29 8 45 8 63 C8 79 24 87 36 78 C43 73 44 66 44 60 C44 74 39 86 31 94 L69 94 C61 86 56 74 56 60 C56 66 57 73 64 78 C76 87 92 79 92 63 C92 45 69 29 50 4 Z"/></g></g>
+</svg>

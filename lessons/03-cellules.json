@@ -1,0 +1,33 @@
+{
+  "id": "03-cellules",
+  "order": 3,
+  "title": "L'économie des cellules libres",
+  "summary": "Une cellule est une ressource rare : chaque carte qui y entre doit ressortir.",
+  "content": [
+    "Une cellule libre rend immédiatement une carte disponible, mais elle consomme une ressource. Plus vous en utilisez, plus les supermoves deviennent petits.",
+    "Avant de mettre une carte en cellule, cherchez une destination sur une colonne. Si la carte peut se poser sur une carte de rang supérieur, c'est souvent préférable.",
+    "Il est parfois justifié d'utiliser une cellule pour dégager un As ou un 2. C'est un investissement : la carte basse libérée rapporte davantage que la cellule consommée.",
+    "La formule du supermove utilise le nombre de cellules vides : garder ses cellules libres, c'est garder de la puissance de déplacement."
+  ],
+  "position": {
+    "columns": [["6S"], ["5C"], ["7D"], [], [], [], [], []],
+    "freecells": ["5H", null, null, null],
+    "foundations": [0, 0, 0, 0],
+    "note": "Le 5♥ est dans la première cellule."
+  },
+  "quiz": [
+    {
+      "question": "Avec 2 cellules vides et aucune colonne vide, combien de cartes peut-on déplacer en supermove ?",
+      "options": ["2", "3", "4", "6"],
+      "answer": 1,
+      "explanation": "(1 + 2 cellules) × 2^0 colonne = 3 cartes."
+    },
+    {
+      "question": "Quel est le meilleur réflexe avant d'utiliser une cellule libre ?",
+      "options": ["Vérifier si une colonne peut accueillir la carte", "Toujours utiliser une cellule", "Attendre la fin de la partie", "Déplacer une fondation"],
+      "answer": 0,
+      "explanation": "On économise une ressource si la carte peut aller directement sur une colonne."
+    }
+  ],
+  "application": {"level": 3, "ms": 4, "note": "Comptez les cellules utilisées à chaque coup."}
+}

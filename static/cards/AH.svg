@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252" role="img" aria-label="A de H">
+  <rect x="1.5" y="1.5" width="177" height="249" rx="13" fill="#fffdf6" stroke="#d7cebb" stroke-width="3"/>
+  <rect x="8" y="8" width="164" height="236" rx="9" fill="none" stroke="#eee6d6" stroke-width="1.5"/>
+  <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#b3202f">A</text>
+  <g transform="translate(16,32) scale(0.2)" fill="#b3202f"><path d="M50 93 C12 63 4 38 21 21 C35 7 50 17 50 31 C50 17 65 7 79 21 C96 38 88 63 50 93 Z"/></g>
+  <g transform="translate(180,252) rotate(180)">
+    <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#b3202f">A</text>
+    <g transform="translate(16,32) scale(0.2)" fill="#b3202f"><path d="M50 93 C12 63 4 38 21 21 C35 7 50 17 50 31 C50 17 65 7 79 21 C96 38 88 63 50 93 Z"/></g>
+  </g>
+  <g opacity="0.98"><g transform="translate(50,67) scale(1.08)" fill="#b3202f"><path d="M50 93 C12 63 4 38 21 21 C35 7 50 17 50 31 C50 17 65 7 79 21 C96 38 88 63 50 93 Z"/></g></g>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252" role="img" aria-label="Dos de carte">
+  <defs>
+    <pattern id="p" width="28" height="28" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <rect width="28" height="28" fill="#123b2d"/>
+      <path d="M0 0 H28 M0 0 V28" stroke="#1d5540" stroke-width="1.2"/>
+      <circle cx="14" cy="14" r="2.2" fill="#c9a34e" fill-opacity="0.55"/>
+    </pattern>
+  </defs>
+  <rect x="1.5" y="1.5" width="177" height="249" rx="13" fill="#0f3428" stroke="#d7cebb" stroke-width="3"/>
+  <rect x="9" y="9" width="162" height="234" rx="9" fill="url(#p)" stroke="#c9a34e" stroke-width="2"/>
+  <circle cx="90" cy="126" r="32" fill="#0f3428" stroke="#c9a34e" stroke-width="2"/>
+  <text x="90" y="137" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-weight="700" fill="#e7cf95">FC</text>
+</svg>

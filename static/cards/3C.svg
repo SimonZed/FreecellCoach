@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252" role="img" aria-label="3 de C">
+  <rect x="1.5" y="1.5" width="177" height="249" rx="13" fill="#fffdf6" stroke="#d7cebb" stroke-width="3"/>
+  <rect x="8" y="8" width="164" height="236" rx="9" fill="none" stroke="#eee6d6" stroke-width="1.5"/>
+  <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#1d1d1f">3</text>
+  <g transform="translate(16,32) scale(0.2)" fill="#1d1d1f">
+<g>
+  <circle cx="50" cy="30" r="18"/>
+  <circle cx="32" cy="55" r="18"/>
+  <circle cx="68" cy="55" r="18"/>
+  <path d="M46 62 C43 78 38 87 30 93 L70 93 C62 87 57 78 54 62 Z"/>
+</g>
+</g>
+  <g transform="translate(180,252) rotate(180)">
+    <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#1d1d1f">3</text>
+    <g transform="translate(16,32) scale(0.2)" fill="#1d1d1f">
+<g>
+  <circle cx="50" cy="30" r="18"/>
+  <circle cx="32" cy="55" r="18"/>
+  <circle cx="68" cy="55" r="18"/>
+  <path d="M46 62 C43 78 38 87 30 93 L70 93 C62 87 57 78 54 62 Z"/>
+</g>
+</g>
+  </g>
+  <g opacity="0.98"><g transform="translate(50,67) scale(1.08)" fill="#1d1d1f">
+<g>
+  <circle cx="50" cy="30" r="18"/>
+  <circle cx="32" cy="55" r="18"/>
+  <circle cx="68" cy="55" r="18"/>
+  <path d="M46 62 C43 78 38 87 30 93 L70 93 C62 87 57 78 54 62 Z"/>
+</g>
+</g></g>
+</svg>

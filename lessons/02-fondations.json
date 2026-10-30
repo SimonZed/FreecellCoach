@@ -1,0 +1,27 @@
+{
+  "id": "02-fondations",
+  "order": 2,
+  "title": "Fondations et auto-play",
+  "summary": "Reconnaître les montées sûres et laisser travailler l'automatisme.",
+  "content": [
+    "Une carte peut monter en fondation lorsque c'est la suivante de sa couleur : l'As, puis le 2, puis le 3, etc.",
+    "L'auto-play sécuritaire monte toujours les As et les 2. Pour un rang R ≥ 3, il attend que les deux cartes de rang R-1 de couleur opposée soient déjà en fondation.",
+    "Exemple : le 5♥ peut monter automatiquement quand le 4♣ et le 4♠ sont en fondation. Ces deux cartes noires ne peuvent plus avoir besoin du 5♥ comme support.",
+    "Si une carte n'est pas montée automatiquement, vous pouvez quand même la monter à la main. Demandez-vous simplement si elle pourrait encore servir de support."
+  ],
+  "quiz": [
+    {
+      "question": "Quand le 5♥ peut-il monter automatiquement en fondation ?",
+      "options": ["Dès que le 4♥ est en fondation", "Quand le 4♣ et le 4♠ sont en fondation", "Quand le 6♣ et le 6♠ sont en fondation", "Toujours"],
+      "answer": 1,
+      "explanation": "La règle sûre exige les deux cartes de rang inférieur de couleur opposée."
+    },
+    {
+      "question": "Les As et les 2 sont-ils toujours montés automatiquement ?",
+      "options": ["Oui, dès qu'ils sont accessibles", "Seulement si les fondations sont vides", "Jamais", "Seulement en fin de partie"],
+      "answer": 0,
+      "explanation": "As et 2 sont toujours considérés comme sûrs."
+    }
+  ],
+  "application": {"level": 2, "ms": 3, "note": "Observez les montées automatiques et les fondations."}
+}

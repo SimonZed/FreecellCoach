@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets et préférences locales
+.env
+.env.local
+
+# Journaux et fichiers SQLite transitoires
+data/*.log
+data/*.db-wal
+data/*.db-shm
+
+# Sortie PyInstaller
+build/
+dist/
+*.spec.bak
+
+# Node (outillage de test visuel éventuel)
+node_modules/
+package-lock.json
+
+# OS
+.DS_Store
+Thumbs.db

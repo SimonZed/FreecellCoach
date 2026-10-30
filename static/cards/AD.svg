@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 252" role="img" aria-label="A de D">
+  <rect x="1.5" y="1.5" width="177" height="249" rx="13" fill="#fffdf6" stroke="#d7cebb" stroke-width="3"/>
+  <rect x="8" y="8" width="164" height="236" rx="9" fill="none" stroke="#eee6d6" stroke-width="1.5"/>
+  <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#b3202f">A</text>
+  <g transform="translate(16,32) scale(0.2)" fill="#b3202f"><polygon points="50,4 90,50 50,96 10,50"/></g>
+  <g transform="translate(180,252) rotate(180)">
+    <text x="16" y="39" font-family="Georgia, 'Times New Roman', serif" font-size="31" font-weight="700" fill="#b3202f">A</text>
+    <g transform="translate(16,32) scale(0.2)" fill="#b3202f"><polygon points="50,4 90,50 50,96 10,50"/></g>
+  </g>
+  <g opacity="0.98"><g transform="translate(50,67) scale(1.08)" fill="#b3202f"><polygon points="50,4 90,50 50,96 10,50"/></g></g>
+</svg>
