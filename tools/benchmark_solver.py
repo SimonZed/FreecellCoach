@@ -1,7 +1,21 @@
 """Banc d'essai rapide du solveur sur une plage de donnes.
 
-Exemple :
-    python -m tests.benchmark_solver --start 1 --count 100
+Rôle
+----
+Résoudre une plage de donnes Microsoft, compter les statuts et afficher les
+plus lentes.
+
+Entrées
+-------
+Aucune base : les donnes sont générées par ``Deal.from_ms``.
+
+Sortie
+------
+Rapport console uniquement (statuts, durée, donnes les plus lentes).
+
+Usage
+-----
+    python tools/benchmark_solver.py --start 1 --count 100
 """
 
 from __future__ import annotations

@@ -27,7 +27,6 @@ datas = [
     (str(ROOT / "db" / "migrations"), "db/migrations"),
     (str(ROOT / "data" / "seed" / "freecell_seed.db"), "data/seed"),
     (str(ROOT / "data" / "calibration_1000.json"), "data"),
-    (str(ROOT / "data" / "latency_benchmark.json"), "data"),
     (str(ROOT / "vendor" / "fc-solve" / "COPYING"), "vendor/fc-solve"),
     (str(ROOT / "vendor" / "fc-solve" / "AUTHORS"), "vendor/fc-solve"),
     (str(ROOT / "vendor" / "fc-solve" / "README.md"), "vendor/fc-solve"),

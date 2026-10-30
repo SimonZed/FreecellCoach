@@ -1,14 +1,29 @@
 """Calibration de la difficulté sur un échantillon de donnes.
 
-Exemple :
-    python tests/calibrate_difficulty.py --count 1000 --jobs 4 \
+Rôle
+----
+Calculer le score de difficulté de chaque donne, proposer des seuils par
+mi-points et écrire les données de calibration.
+
+Entrées
+-------
+Plage de donnes Microsoft (``--start``/``--count``) ou graines aléatoires
+(``--random-seeds``). Le solveur est requis.
+
+Sorties
+-------
+Par défaut ``data/calibration_1000.json`` et son CSV voisin. Ce fichier reste
+dans ``data/`` car il est utilisé par le calcul de difficulté du jeu.
+
+Usage
+-----
+    python tools/calibrate_difficulty.py --count 1000 --jobs 4 \
         --output data/calibration_1000.json
 
-Le script est volontairement hors de la collecte pytest (nom non préfixé par
-``test_``). Il peut durer plusieurs minutes : chaque donne est résolue avec
+Le script peut durer plusieurs minutes : chaque donne est résolue avec
 4 cellules, puis testée avec 0, 1, 2 et 3 cellules.
 
-La calibration proposée vise une répartition exacte 20 / 25 / 25 / 20 / 10 % :
+La calibration vise une répartition exacte 20 / 25 / 25 / 20 / 10 % :
 chaque seuil est le mi-point entre les deux scores encadrant les rangs
 cumulés 200, 450, 700 et 900.
 """

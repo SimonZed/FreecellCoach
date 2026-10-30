@@ -1,15 +1,25 @@
 """Benchmark de latence des indices et vérifications sur positions déviées.
 
-Le script joue 50 positions différentes (marches aléatoires depuis des donnes
-du réservoir), puis mesure :
+Rôle
+----
+Jouer des positions différentes (marches aléatoires depuis des donnes du
+réservoir), puis mesurer :
 
 - ``POST /api/hint`` (solution non cachée) ;
 - ``POST /api/check`` sur la même position (vérification synchrone).
 
-Cible : 95 % des appels sous 2 secondes.
+Entrées
+-------
+``data/seed/freecell_seed.db``, copiée dans une base temporaire. Aucune base
+de travail n'est modifiée.
 
-Exemple :
-    python tests/benchmark_latency.py --positions 50
+Sortie
+------
+``docs/benchmarks/latency_benchmark.json`` (ou ``--output``).
+
+Usage
+-----
+    python tools/benchmark_latency.py --positions 50
 """
 
 from __future__ import annotations
@@ -84,12 +94,17 @@ def main() -> None:
 
     parser = argparse.ArgumentParser(description="Benchmark de latence coach.")
     parser.add_argument("--positions", type=int, default=50)
-    parser.add_argument("--output", default=str(ROOT / "data" / "latency_benchmark.json"))
+    parser.add_argument(
+        "--output",
+        default=str(ROOT / "docs" / "benchmarks" / "latency_benchmark.json"),
+    )
     args = parser.parse_args()
 
-    seed = ROOT / "data" / "freecell.db"
+    seed = ROOT / "data" / "seed" / "freecell_seed.db"
     if not seed.is_file():
-        raise SystemExit("data/freecell.db introuvable ; lancez d'abord le pré-remplissage.")
+        raise SystemExit(
+            "data/seed/freecell_seed.db introuvable ; vérifiez la base de départ."
+        )
     _TMP.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(seed, _TMP)
     application = create_app(start_pool=False, db_path=_TMP)

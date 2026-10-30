@@ -389,7 +389,7 @@ continue à les générer. La base fournie contient 85 donnes reclassées :
 Pour recalculer les seuils et reclasser la base :
 
 ```bash
-python tests/calibrate_difficulty.py --count 1000 --start 1 --jobs 3 \
+python tools/calibrate_difficulty.py --count 1000 --start 1 --jobs 3 \
   --output data/calibration_1000.json
 python tools/relevel_deals.py --db data/freecell.db
 ```
@@ -434,11 +434,11 @@ de solution initiale) :
 
 Les 50 appels de chaque endpoint sont sous la cible de 2 secondes. Les
 latences sont journalisées dans `data/freecell_coach.log` avec le champ
-`cache=hit/miss` ; le détail est dans `data/latency_benchmark.json`.
-Le benchmark est rejouable avec :
+`cache=hit/miss` ; le détail est dans
+`docs/benchmarks/latency_benchmark.json`. Le benchmark est rejouable avec :
 
 ```bash
-python tests/benchmark_latency.py --positions 50
+python tools/benchmark_latency.py --positions 50
 ```
 
 ## Réservoir de donnes
@@ -557,7 +557,7 @@ RUN_SOLVER_RANGE=1 pytest tests/test_solver.py -q
 Pour le banc d'essai complet des 1 000 premières donnes :
 
 ```bash
-python tests/benchmark_solver.py --start 1 --count 1000 --time-limit 10
+python tools/benchmark_solver.py --start 1 --count 1000 --time-limit 10
 ```
 
 Sans fc-solve, les tests d'intégration et de résolution complète sont

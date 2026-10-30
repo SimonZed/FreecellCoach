@@ -5,7 +5,7 @@ la donne reste soluble. Il est complété par l'effort du solveur, la profondeur
 des cartes basses et la longueur de la solution.
 
 Les seuils sont calibrés pour donner cinq classes utiles à l'entraînement ;
-le script ``tests/calibrate_difficulty.py`` permet de les ajuster sur un
+le script ``tools/calibrate_difficulty.py`` permet de les ajuster sur un
 échantillon de 1 000 donnes.
 """
 
