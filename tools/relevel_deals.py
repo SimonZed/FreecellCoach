@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import config
 from db.repository import Database
 from solver.difficulty import (
     LEVEL_DESCRIPTIONS,
@@ -125,9 +126,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Recalcule les scores et niveaux des donnes stockées."
     )
-    parser.add_argument("--db", default="data/freecell.db")
+    parser.add_argument("--db", default=None, help="Base de travail (défaut : data/freecell.db).")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
+    if args.db is None:
+        config.ensure_working_database()
     database = Database(args.db)
     database.init_schema()
     counts = relevel(database, dry_run=args.dry_run)

@@ -12,6 +12,7 @@ from urllib.request import urlopen
 
 import pytest
 
+import config
 import desktop
 from app import create_app
 from db.repository import Database
@@ -109,6 +110,17 @@ def test_missing_seed_does_not_create_database(tmp_path) -> None:
     target = tmp_path / "user" / "freecell.db"
     assert ensure_seed_database(tmp_path / "absent.db", target) is False
     assert target.exists() is False
+
+
+def test_working_database_is_copied_from_seed(tmp_path) -> None:
+    seed = tmp_path / "seed.db"
+    seed.write_bytes(b"seed-content")
+    target = tmp_path / "work" / "freecell.db"
+    assert config.ensure_working_database(target, seed) is True
+    assert target.read_bytes() == b"seed-content"
+    target.write_bytes(b"working-content")
+    assert config.ensure_working_database(target, seed) is False
+    assert target.read_bytes() == b"working-content"
 
 
 def test_create_app_merges_seed_deals(tmp_path) -> None:

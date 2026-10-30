@@ -51,12 +51,13 @@ python app.py                       # mode navigateur : http://127.0.0.1:5000
 
 Le mode bureau (`python desktop.py`) utilise lui aussi
 `%APPDATA%\FreeCellCoach`. Le mode navigateur historique (`python app.py`)
-continue d'utiliser `data/` dans le projet.
+continue d'utiliser `data/` dans le projet : la base de travail
+`data/freecell.db` y est créée automatiquement depuis la seed.
 
 Au premier lancement, le réservoir de donnes se remplit en arrière-plan. Une
-base pré-remplie (`data/freecell.db`, copiée dans `%APPDATA%\FreeCellCoach`
-en mode bureau) est fournie pour que la première donne soit disponible
-immédiatement : 85 donnes vérifiées, réparties en
+base pré-remplie (`data/seed/freecell_seed.db`, copiée en base de travail)
+est fournie pour que la première donne soit disponible immédiatement :
+85 donnes vérifiées, réparties en
 18 / 21 / 21 / 18 / 7 selon les niveaux 1 à 5 après reclassement. Le
 travailleur continue ensuite vers l'objectif de 50 donnes par niveau, avec
 un throttle d'une seconde entre deux générations pour ne pas monopoliser le
@@ -221,11 +222,12 @@ Raccourcis principaux :
 │   ├── migrations/            # futures migrations 002_..., 003_...
 │   └── repository.py
 ├── lessons/                 # 9 leçons JSON
-├── static/                  # CSS, JS, 53 SVG de cartes
+├── static/                  # CSS, JS, cartes SVG/PNG et crédits
 ├── templates/
 ├── tests/                   # pytest + script de calibration
 ├── vendor/fc-solve/         # binaire Windows + licence MIT/Expat
-└── data/freecell.db          # base locale pré-remplie
+├── data/seed/freecell_seed.db # base de départ suivie, lecture seule
+└── data/freecell.db           # base de travail locale, ignorée par Git
 ```
 
 ### Le hash canonique
@@ -589,11 +591,42 @@ JSON ; elle ne décide jamais des coups.
 
 ## Données et vie privée
 
-Tout est local : SQLite, fichiers SVG, solveur C. Aucun appel réseau n'est
+Tout est local : SQLite, fichiers de cartes SVG/PNG, solveur C. Aucun appel réseau n'est
 effectué si la narration IA est désactivée. Les préférences d'interface sont
 aussi stockées dans `localStorage`. En mode bureau, la base, les journaux et
 le stockage WebView sont regroupés dans `%APPDATA%\FreeCellCoach` ; le mode
 navigateur conserve ses données dans `data/`.
+
+---
+
+## Cartes et crédits
+
+Les 52 cartes proviennent du projet **SVGCards** :
+
+- dépôt : <https://github.com/saulspatz/SVGCards> ;
+- commit : `f8df28774736ea2545fc8e7fb693eb55ce031945` ;
+- dossier : `Decks/Horizontal2/svgs` (index côte à côte, deux couleurs) ;
+- licence : **domaine public** ;
+- figures : **Byron Knoll**, domaine public.
+
+Le script reproductible `tools/import_cards.py` télécharge ce commit précis,
+renomme les fichiers aux codes du jeu (`clubAce` → `AC`, `heart10` → `TH`,
+etc.), localise les figures en français (`J` → `V`, `Q` → `D`, `K` → `R`),
+optimise les SVG avec scour (précision 6, transformations conservées), retire
+les attributs `width`/`height` de la racine `<svg>` pour que les cartes
+s'adaptent à leur conteneur, et exporte en PNG 420×630 les figures qui
+dépassent 250 Kio. Le manifeste `static/cards/formats.json` indique le format
+réellement utilisé par chaque carte ; `static/cards/CREDITS.md` contient les
+crédits complets. Le dos `static/cards/back.svg` reste le dessin original de
+FreeCell Coach.
+
+Pour régénérer les cartes :
+
+```bash
+python tools/import_cards.py
+# ou depuis une copie locale :
+python tools/import_cards.py --source-dir /chemin/vers/SVGCards
+```
 
 ---
 
@@ -602,5 +635,4 @@ navigateur conserve ses données dans `data/`.
 - Le code de FreeCell Coach est fourni dans ce dépôt pour l'usage du projet.
 - **Freecell Solver** (`vendor/fc-solve/`) est distribué sous licence
   MIT/Expat ; voir `vendor/fc-solve/COPYING` et `vendor/fc-solve/AUTHORS`.
-- Les 52 cartes et le dos sont générés par `tools/generate_cards.py` à partir
-  de formes géométriques simples, sans visuel sous copyright.
+- Les cartes sont documentées ci-dessus et dans `static/cards/CREDITS.md`.

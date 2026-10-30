@@ -90,7 +90,7 @@ def runtime_paths(data_root: Path | str | None = None) -> RuntimePaths:
         db_path=root / "freecell.db",
         log_path=root / "freecell_coach.log",
         webview_dir=root / "webview",
-        seed_db=resource_root() / "data" / "freecell.db",
+        seed_db=resource_root() / "data" / "seed" / "freecell_seed.db",
         icon=icon if icon.is_file() else None,
     )
 

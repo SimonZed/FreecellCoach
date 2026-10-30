@@ -51,6 +51,8 @@ def create_app(
     """Fabrique l'application (utile aux tests avec une base temporaire)."""
     config.ensure_directories()
     config.configure_logging()
+    if db_path is None:
+        config.ensure_working_database()
 
     app = Flask(
         __name__,
@@ -91,6 +93,7 @@ def create_app(
             "index.html",
             texts=TEXTS,
             lessons=lessons_with_progress(database),
+            card_formats=_card_formats(),
             config={
                 "pool_enabled": config.POOL_ENABLED,
                 "auto_play": config.AUTO_PLAY_DEFAULT,
@@ -454,6 +457,16 @@ def create_app(
 # ----------------------------------------------------------------------
 # Helpers
 # ----------------------------------------------------------------------
+def _card_formats() -> dict[str, Any]:
+    """Charge le manifeste SVG/PNG produit par ``tools/import_cards.py``."""
+    path = config.STATIC_DIR / "cards" / "formats.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {"cards": {}}
+    return data if isinstance(data, dict) else {"cards": {}}
+
+
 def _request_data() -> dict[str, Any]:
     if request.is_json:
         data = request.get_json(silent=True)

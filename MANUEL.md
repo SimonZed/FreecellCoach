@@ -342,10 +342,12 @@ En mode fenêtre (version installée) :
 
 En mode navigateur développeur :
 
-- Base : `data/freecell.db`.
+- Base de travail : `data/freecell.db`, créée depuis
+  `data/seed/freecell_seed.db` au premier lancement.
 - Journal : `data/freecell_coach.log`.
 
-Les cartes SVG sont dans `static/cards/`. Aucune donnée n'est envoyée sur
+Les cartes (SVG ou PNG selon leur taille) sont dans `static/cards/`. Aucune
+donnée n'est envoyée sur
 Internet, sauf si vous activez la narration OpenRouter. Au premier lancement
 de la version installée, la base seed fournie est copiée dans
 `%APPDATA%\FreeCellCoach` si elle n'existe pas encore ; les nouvelles donnes

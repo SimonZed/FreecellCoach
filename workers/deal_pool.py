@@ -296,6 +296,8 @@ def main() -> None:
     parser.add_argument("--db", default=None, help="Chemin SQLite (défaut : data/freecell.db).")
     args = parser.parse_args()
     config.ensure_directories()
+    if args.db is None:
+        config.ensure_working_database()
     database = Database(args.db)
     database.init_schema()
     levels = tuple(int(part) for part in args.levels.split(",") if part.strip())

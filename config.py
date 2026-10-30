@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
 import sys
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
@@ -29,6 +30,7 @@ def _resource_root() -> Path:
 BASE_DIR = _resource_root()
 DATA_DIR = Path(os.environ.get("FREECELL_DATA_DIR", BASE_DIR / "data")).expanduser().resolve()
 DB_PATH = Path(os.environ.get("FREECELL_DB_PATH", DATA_DIR / "freecell.db")).expanduser().resolve()
+SEED_DB_PATH = BASE_DIR / "data" / "seed" / "freecell_seed.db"
 LOG_PATH = Path(os.environ.get("FREECELL_LOG_PATH", DATA_DIR / "freecell_coach.log")).expanduser().resolve()
 LESSONS_DIR = BASE_DIR / "lessons"
 STATIC_DIR = BASE_DIR / "static"
@@ -123,3 +125,23 @@ def configure_logging() -> logging.Logger:
 def ensure_directories() -> None:
     """Crée les répertoires de données nécessaires."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def ensure_working_database(
+    db_path: Path | str | None = None,
+    seed_path: Path | str | None = None,
+) -> bool:
+    """Copie la base seed vers la base de travail si elle est absente.
+
+    La seed reste en lecture seule dans le paquet/le dépôt ; la copie de
+    travail est la seule base modifiée par l'application.
+    """
+    target = Path(db_path) if db_path is not None else DB_PATH
+    seed = Path(seed_path) if seed_path is not None else SEED_DB_PATH
+    if target.exists() or not seed.is_file():
+        return False
+    if seed.resolve() == target.resolve():
+        return False
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(seed, target)
+    return True
