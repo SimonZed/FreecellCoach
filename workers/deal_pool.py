@@ -16,11 +16,10 @@ import time
 from typing import Any
 
 import config
-from coach.analyzer import analyze
 from db.repository import Database
 from engine.deals import Deal, KNOWN_UNSOLVABLE_MS
 from solver import solve
-from solver.difficulty import DifficultyReport, assess_deal
+from solver.difficulty import assess_deal
 
 logger = logging.getLogger("freecell_coach.pool")
 

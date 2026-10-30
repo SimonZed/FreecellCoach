@@ -14,12 +14,10 @@ solution renvoyée est rejouée par le moteur avant d'être acceptée.
 from __future__ import annotations
 
 import heapq
-import random
 import time
 from dataclasses import dataclass, field
 from typing import Iterable, Literal
 
-from engine.cards import Card
 from engine.rules import Move, apply_move, auto_play_safe
 from engine.state import State
 from solver.heuristics import ordered_children, state_score

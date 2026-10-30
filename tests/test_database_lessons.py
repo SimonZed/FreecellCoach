@@ -11,7 +11,7 @@ from db.repository import Database
 def test_progress_unlocks_lessons(tmp_path: Path) -> None:
     database = Database(tmp_path / "lessons.db")
     database.init_schema()
-    progress = sync_progress(database)
+    sync_progress(database)
     lessons = lessons_with_progress(database)
     assert len(lessons) == 9
     assert lessons[0]["status"] == "available"

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Iterable, Literal
 
-from .cards import ACE, ALWAYS_SAFE_RANKS, BLACK_SUITS, KING, RED_SUITS, Card
+from .cards import ALWAYS_SAFE_RANKS, KING, RED_SUITS, Card
 from .state import State
 
 SourceKind = Literal["column", "freecell"]
