@@ -23,5 +23,11 @@
       "explanation": "Une colonne vide vaut plus qu'une cellule : elle accepte une séquence et double la capacité."
     }
   ],
+  "position": {
+    "columns": [["KS", "QH", "JS"], ["7D", "6C"], ["9H"], [], [], [], [], []],
+    "freecells": [null, null, null, null],
+    "foundations": [0, 0, 0, 0],
+    "note": "Trois colonnes vides : la capacité de supermove augmente."
+  },
   "application": {"level": 3, "ms": 1, "note": "Repérez les moments où une colonne se libère."}
 }

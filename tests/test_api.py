@@ -23,7 +23,7 @@ def test_home_and_assets(client) -> None:
     assert client.get("/static/cards/AS.svg").status_code == 200
     health = client.get("/api/health")
     assert health.status_code == 200
-    assert health.get_json()["version"] == "1.0.0"
+    assert health.get_json()["version"] == "1.1.0"
 
 
 def test_new_game_and_state(client) -> None:

@@ -15,6 +15,8 @@
   const LEVEL_NAMES = { 1: "Débutant", 2: "Intermédiaire", 3: "Confirmé", 4: "Avancé", 5: "Expert" };
   const RESULT_LABELS = { won: "gagnée", lost: "perdue", abandoned: "abandonnée" };
   const resultWord = (result) => RESULT_LABELS[result] || "—";
+  const cardFormat = (code) => window.FC_CARD_FORMATS?.cards?.[code] || "svg";
+  const cardSrc = (code) => `/static/cards/${encodeURIComponent(code)}.${cardFormat(code)}`;
   const PLAN_ICONS = {
     low_card: "A", empty_column: "▢", blocked: "!", king: "♔",
     supermove: "⇢", freecell: "▣", foundation: "♠",
@@ -395,7 +397,7 @@
         card.dataset.location = "freecell";
         card.dataset.index = String(index);
         card.dataset.depth = "0";
-        card.innerHTML = `<img src="/static/cards/${encodeURIComponent(code)}.svg" alt="${esc(cardLabel(code))}" draggable="false">`;
+        card.innerHTML = `<img src="${cardSrc(code)}" alt="${esc(cardLabel(code))}" draggable="false">`;
         card.draggable = interactive && hasMove;
         attachCardEvents(card, { location: "freecell", index, depth: 0, count: 1, code, hasMove });
         slot.appendChild(card);
@@ -416,7 +418,7 @@
       });
       attachDropEvents(slot, "foundation", index);
       if (top) {
-        slot.innerHTML = `<img src="/static/cards/${encodeURIComponent(top)}.svg" alt="${esc(cardLabel(top))}" draggable="false">`;
+        slot.innerHTML = `<img src="${cardSrc(top)}" alt="${esc(cardLabel(top))}" draggable="false">`;
         const badge = document.createElement("span");
         badge.className = "count-badge";
         badge.textContent = String(count);
@@ -456,7 +458,7 @@
         card.dataset.depth = String(depth);
         card.style.setProperty("--i", String(depth));
         card.style.setProperty("--z", String(depth + 1));
-        card.innerHTML = `<img src="/static/cards/${encodeURIComponent(code)}.svg" alt="${esc(cardLabel(code))}" draggable="false">`;
+        card.innerHTML = `<img src="${cardSrc(code)}" alt="${esc(cardLabel(code))}" draggable="false">`;
         card.draggable = interactive && hasMove;
         attachCardEvents(card, { location: "column", index: columnIndex, depth, count, code, hasMove });
         columnEl.appendChild(card);
@@ -1811,7 +1813,7 @@
         <div class="lesson-position-top">
           <div class="mini-cells">
             ${freecells.map((code) => code
-              ? `<div class="mini-slot filled"><img src="/static/cards/${encodeURIComponent(code)}.svg" alt="${esc(cardLabel(code))}"></div>`
+              ? `<div class="mini-slot filled"><img src="${cardSrc(code)}" alt="${esc(cardLabel(code))}"></div>`
               : `<div class="mini-slot"></div>`).join("")}
           </div>
           <div class="mini-foundations">
@@ -1821,7 +1823,7 @@
         <div class="mini-board">
           ${columns.map((column) => `
             <div class="mini-column">
-              ${(column || []).map((code) => `<img src="/static/cards/${encodeURIComponent(code)}.svg" alt="${esc(cardLabel(code))}">`).join("")}
+              ${(column || []).map((code) => `<img src="${cardSrc(code)}" alt="${esc(cardLabel(code))}">`).join("")}
             </div>`).join("")}
         </div>
         ${position.note ? `<p class="mini-note">${esc(position.note)}</p>` : ""}

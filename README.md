@@ -1,7 +1,8 @@
 # FreeCell Coach
 
-> **Version 1.0.0** — Logiciel d'entraînement au FreeCell : donnes vérifiées,
+> **Version 1.1.0** — Logiciel d'entraînement au FreeCell : donnes vérifiées,
 > plan de jeu, explications, indices progressifs et suivi de progression.
+> Voir le [CHANGELOG](CHANGELOG.md).
 
 FreeCell Coach est une application **locale** : un serveur Flask embarqué,
 une fenêtre native (ou le navigateur en mode développeur), une interface
@@ -224,10 +225,29 @@ Raccourcis principaux :
 ├── lessons/                 # 9 leçons JSON
 ├── static/                  # CSS, JS, cartes SVG/PNG et crédits
 ├── templates/
-├── tests/                   # pytest + script de calibration
+├── tests/                   # tests pytest
 ├── vendor/fc-solve/         # binaire Windows + licence MIT/Expat
 ├── data/seed/freecell_seed.db # base de départ suivie, lecture seule
 └── data/freecell.db           # base de travail locale, ignorée par Git
+```
+
+### Structure du dépôt
+
+```text
+assets/       icône de l'application
+coach/        analyse, plan, explications, erreurs, leçons
+data/         seed suivie, calibration ; base de travail ignorée
+db/           schéma, migrateur, migrations et accès SQLite
+docs/         captures, benchmarks et manuel illustré
+engine/       cartes, état, règles et générateur de donnes
+lessons/      neuf leçons JSON
+solver/       solveur Python, adaptateur fc-solve et difficulté
+static/       CSS, JS, cartes et ressources web
+templates/    pages HTML Flask
+tests/        suite pytest
+tools/        import, calibration, benchmarks et reclassement
+vendor/       binaire fc-solve et licences
+workers/      réservoir et travailleur de fond
 ```
 
 ### Le hash canonique
