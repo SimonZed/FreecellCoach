@@ -5,6 +5,8 @@
 - Full English translation of the interface, coach messages, lessons, tests,
   documentation and card indices.
 - Added the MIT license.
+- Windows builds now include `FreeCellCoach.exe.config` so downloaded ZIP
+  archives can load the pythonnet/.NET assemblies marked as remote files.
 
 ## 1.1.0 — 2026-10-30
 

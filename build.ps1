@@ -43,6 +43,14 @@ $spec = Join-Path $PSScriptRoot "FreeCellCoach.spec"
 & $python -m PyInstaller --noconfirm --clean $spec
 if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed." }
 
+# Required by .NET when the distributed ZIP was downloaded from the Internet.
+$config = Join-Path $PSScriptRoot "FreeCellCoach.exe.config"
+$configTarget = Join-Path $PSScriptRoot "dist\FreeCellCoach\FreeCellCoach.exe.config"
+Copy-Item -LiteralPath $config -Destination $configTarget -Force
+if (-not (Test-Path -LiteralPath $configTarget)) {
+    throw "Runtime configuration not found after the build: $configTarget"
+}
+
 $exe = Join-Path $PSScriptRoot "dist\FreeCellCoach\FreeCellCoach.exe"
 if (-not (Test-Path -LiteralPath $exe)) {
     throw "Executable not found after the build: $exe"

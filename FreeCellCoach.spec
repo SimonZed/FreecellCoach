@@ -8,6 +8,9 @@ Build with:
 or simply:
 
     .\\build.ps1
+
+The build script also copies ``FreeCellCoach.exe.config`` next to the
+executable; keep that file when distributing a downloaded ZIP.
 """
 
 from pathlib import Path

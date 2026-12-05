@@ -19,7 +19,9 @@ display texts are centralized to make future translations easy.
 ### Installed version (recommended, no Python)
 
 1. Copy the complete `FreeCellCoach` folder wherever you want (for example
-   `C:\Program Files\FreeCellCoach` or a folder in your profile).
+   `C:\Program Files\FreeCellCoach` or a folder in your profile). Keep the
+   whole folder, including `FreeCellCoach.exe.config`: this file is required
+   by the .NET runtime on builds downloaded from the Internet.
 2. Double-click **`FreeCellCoach.exe`**.
 3. The **FreeCell Coach** window opens. The local server starts automatically
    on a free port, bound only to `127.0.0.1`.
@@ -77,7 +79,9 @@ tests, then calls PyInstaller:
 ```
 
 Result: **`dist\FreeCellCoach\FreeCellCoach.exe`**. Distribute the whole
-`dist\FreeCellCoach` folder, not just the `.exe`.
+`dist\FreeCellCoach` folder, not just the `.exe`. The build also copies
+`FreeCellCoach.exe.config` next to the executable; it lets .NET load pythonnet
+assemblies from a ZIP downloaded from the Internet.
 
 ---
 
