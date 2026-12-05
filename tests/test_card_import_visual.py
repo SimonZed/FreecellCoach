@@ -1,8 +1,8 @@
-"""Non-régression visuelle des index des cartes importées.
+"""Visual non-regression for imported card indices.
 
-Le test télécharge la source SVGCards au commit figé, rend la carte source et
-la carte générée à 420×630, puis compare la bande supérieure de 18 % qui
-contient l'index « rang + symbole ».
+The test downloads the SVGCards source at the pinned commit, renders the
+source card and the generated card at 420×630, then compares the top 18% band
+that contains the "rank + symbol" index.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ pytest.importorskip("resvg_py")
 
 @pytest.fixture(scope="session")
 def source_svgs(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Télécharge une fois les 52 SVG source du commit figé."""
+    """Download the 52 source SVGs from the pinned commit once."""
     root = tmp_path_factory.mktemp("svgcards-source")
     for source_name, _rank, _suit in (
         (f"{suit_name}{rank_name}.svg", rank, suit)
@@ -43,8 +43,8 @@ def source_svgs(tmp_path_factory: pytest.TempPathFactory) -> Path:
     ):
         try:
             payload = _download(source_name)
-        except Exception as exc:  # pragma: no cover - réseau indisponible
-            pytest.skip(f"Source SVGCards indisponible : {exc}")
+        except Exception as exc:  # pragma: no cover - network unavailable
+            pytest.skip(f"SVGCards source unavailable: {exc}")
         (root / source_name).write_bytes(payload)
     return root
 
@@ -71,7 +71,7 @@ def _load_generated(code: str, extension: str):
 
 
 def _ink_mask(image) -> bytearray:
-    """Masque des pixels d'encre (rouge ou noir) dans la bande d'index."""
+    """Mask of ink pixels (red or black) in the index band."""
     width, height = image.size
     band_height = int(height * BAND_RATIO)
     band = image.crop((0, 0, width, band_height))
@@ -88,7 +88,7 @@ def _ink_mask(image) -> bytearray:
 
 
 def _remove_border_components(mask: bytearray, width: int, height: int) -> bytearray:
-    """Supprime les composantes d'encre touchant le bord de la bande."""
+    """Remove ink components touching the band border."""
     seen = bytearray(len(mask))
     queue: deque[int] = deque()
 
@@ -117,8 +117,8 @@ def _remove_border_components(mask: bytearray, width: int, height: int) -> bytea
         if y + 1 < height:
             add(index + width)
 
-    # Les composantes touchant le bord sont le cadre de la carte : on les
-    # retire. L'index reste une composante intérieure.
+    # Components touching the border are the card frame: remove them.
+    # The index remains an interior component.
     for index, value in enumerate(mask):
         if value and seen[index]:
             mask[index] = 0
@@ -146,7 +146,7 @@ def test_index_band_matches_source_and_stays_inside_card(source_svgs: Path) -> N
                 (source_svgs / f"{suit_name}{rank_name}.svg").read_text(
                     encoding="utf-8", errors="ignore"
                 ),
-                "FR",
+                "EN",
             )
             expected = _render_svg(source)
             actual = _load_generated(code, manifest[code])
@@ -158,10 +158,10 @@ def test_index_band_matches_source_and_stays_inside_card(source_svgs: Path) -> N
             mean = sum(ImageStat.Stat(diff).mean) / 3.0
             worst.append((mean, code))
             assert mean < MEAN_DIFF_LIMIT, (
-                f"{code} : écart moyen de l'index {mean:.2f} "
-                f"(limite {MEAN_DIFF_LIMIT})"
+                f"{code}: mean index difference {mean:.2f} "
+                f"(limit {MEAN_DIFF_LIMIT})"
             )
             count, left = _index_left_pixels(actual)
-            assert count > 0, f"{code} : index supérieur introuvable"
-            assert left >= 4, f"{code} : index coupé à gauche (x={left})"
-    print("pires écarts :", sorted(worst, reverse=True)[:5])
+            assert count > 0, f"{code}: top index not found"
+            assert left >= 4, f"{code}: index clipped on the left (x={left})"
+    print("worst differences:", sorted(worst, reverse=True)[:5])

@@ -1,15 +1,15 @@
-"""Bilan de fin de partie : chiffres, moments clés et conseil personnalisé."""
+"""End-of-game summary: figures, key moments and personalized advice."""
 
 from __future__ import annotations
 
 from collections import Counter
 from typing import Any
 
-from coach.texts_fr import t
+from coach.texts import t
 
 
 def format_duration(seconds: float) -> str:
-    """Formate une durée en mm:ss (ou h:mm:ss)."""
+    """Format a duration as mm:ss (or h:mm:ss)."""
     seconds = max(0, int(seconds))
     hours, remainder = divmod(seconds, 3600)
     minutes, secs = divmod(remainder, 60)
@@ -31,9 +31,9 @@ def build_summary(
     level: int,
     proven_lost: bool = False,
 ) -> dict[str, Any]:
-    """Construit un bilan JSON prêt à afficher."""
+    """Build a JSON summary ready for display."""
     result_label = t("ui.win") if won else (t("mistake.POINT_OF_NO_RETURN.title") if proven_lost else t("ui.lose"))
-    counter = Counter(error.get("type", "INCONNU") for error in errors)
+    counter = Counter(error.get("type", "UNKNOWN") for error in errors)
     advice = _advice(counter)
 
     best = _best_moment(entries)
@@ -100,7 +100,7 @@ def _turning_point(
 ) -> dict[str, Any] | None:
     if not proven_lost and not errors:
         return None
-    # Le point de bascule est le coup qui précède la première alerte grave.
+    # The turning point is the move before the first serious alert.
     for index, entry in enumerate(entries):
         if entry.get("severity") == "danger":
             previous = entries[index - 1] if index > 0 else entry
@@ -113,14 +113,14 @@ def _turning_point(
 
 def _advice(counter: Counter[str]) -> str:
     if counter.get("POINT_OF_NO_RETURN"):
-        return "Avant un coup risqué, demandez un indice ou testez la position avec le coach."
+        return "Before a risky move, ask for a hint or check the position with the coach."
     if counter.get("WASTED_FREECELL") or counter.get("CELL_COST"):
-        return "Économisez les cellules libres : cherchez d'abord une destination sur une colonne."
+        return "Save your free cells: look for a column destination first."
     if counter.get("WASTED_REVERSE"):
-        return "Évitez les allers-retours : chaque coup doit faire avancer le plan."
+        return "Avoid back-and-forth moves: every move should advance the plan."
     if counter.get("UNSAFE_FOUNDATION"):
-        return "Laissez l'auto-play gérer les montées sûres et vérifiez les montées manuelles."
-    return "Continuez à lire la donne avant de jouer : planifier est la première compétence du FreeCell."
+        return "Let auto-play handle safe foundation moves and double-check manual ones."
+    return "Keep reading the deal before you play: planning is the first FreeCell skill."
 
 
 __all__ = ["build_summary", "format_duration"]

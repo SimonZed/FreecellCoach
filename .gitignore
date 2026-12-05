@@ -5,30 +5,30 @@ __pycache__/
 venv/
 .pytest_cache/
 
-# Secrets et préférences locales
+# Secrets and local preferences
 .env
 .env.local
 
-# Journaux et fichiers SQLite transitoires
+# Logs and transient SQLite files
 data/*.log
 data/*.log.*
 data/*.db-wal
 data/*.db-shm
 data/*.db.bak-*
 
-# Base de travail (la seed est dans data/seed/)
+# Working database (the seed lives in data/seed/)
 data/freecell.db
 
-# Outils Python
+# Python tooling
 .ruff_cache/
 *.egg-info/
 
-# Sortie PyInstaller
+# PyInstaller output
 build/
 dist/
 *.spec.bak
 
-# Node (outillage de test visuel éventuel)
+# Node (optional visual test tooling)
 node_modules/
 package-lock.json
 

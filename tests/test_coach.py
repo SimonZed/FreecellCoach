@@ -1,4 +1,4 @@
-"""Tests du coach : analyse, plan, explications, indices et erreurs."""
+"""Coach tests: analysis, plan, explanations, hints and mistakes."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from solver.solver import SolveResult
 
 requires_fcsolve = pytest.mark.skipif(
     not fcsolve_available(),
-    reason="fc-solve est requis pour produire une solution complète de référence.",
+    reason="fc-solve is required to produce a complete reference solution.",
 )
 
 
@@ -70,15 +70,15 @@ def test_hint_levels() -> None:
     assert medium["available"]
     assert full["available"]
     assert light["level"] == "light"
-    assert light["text"].startswith("Regardez")
+    assert light["text"].startswith("Look at")
     assert light["labels"] == []
     assert light.get("explanation") is None
     assert light.get("move") is None
     assert medium["labels"] and medium["principle"]
-    assert full["text"].startswith("Déplacez")
+    assert full["text"].startswith("Move ")
     assert full["move"]["source"] in ("column", "freecell")
-    assert "il dégage la suite sans progresser tout de suite" not in full["text"].lower()
-    assert "Prépare" in full["text"]
+    assert "it clears the way without progressing right away" not in full["text"].lower()
+    assert "Prepares" in full["text"]
 
 
 def test_preparation_explains_the_concrete_next_goal() -> None:
@@ -90,8 +90,8 @@ def test_preparation_explains_the_concrete_next_goal() -> None:
     next_move = Move("column", 1, "freecell", 0, 1)
     explanation = explain_move(before, move, after, index=0, next_move=next_move)
     assert "PREPARATION" in explanation.labels
-    assert "libération du 2♦" in explanation.text
-    assert "coup 1" not in explanation.text.lower()
+    assert "freeing the 2♦" in explanation.text
+    assert "move 1" not in explanation.text.lower()
 
 
 def test_preparation_scans_past_a_simple_freecell_move() -> None:
@@ -102,8 +102,8 @@ def test_preparation_scans_past_a_simple_freecell_move() -> None:
     )
     prep = Move("column", 0, "column", 2, 1)
     after_prep = apply_move(before, prep)
-    simple = Move("column", 1, "column", 4, 1)  # 7H sur 8C, aucun gain
-    gain = Move("column", 1, "freecell", 0, 1)  # libère le 2D
+    simple = Move("column", 1, "column", 4, 1)  # 7H on 8C, no gain
+    gain = Move("column", 1, "freecell", 0, 1)  # frees the 2D
     explanation = explain_move(
         before,
         prep,
@@ -112,8 +112,8 @@ def test_preparation_scans_past_a_simple_freecell_move() -> None:
         following_moves=[simple, gain],
     )
     assert "PREPARATION" in explanation.labels
-    assert "libération du 2♦" in explanation.text
-    assert "mise à l'écart" not in explanation.text
+    assert "freeing the 2♦" in explanation.text
+    assert "setting aside" not in explanation.text
 
 
 def test_preparation_falls_back_after_five_moves_without_gain() -> None:
@@ -124,7 +124,7 @@ def test_preparation_falls_back_after_five_moves_without_gain() -> None:
     after = apply_move(before, move)
     explanation = explain_move(before, move, after, index=0, following_moves=[])
     assert "PREPARATION" in explanation.labels
-    assert explanation.text == "Prépare une manœuvre en plusieurs coups."
+    assert explanation.text == "Sets up a multi-move maneuver."
 
 
 def test_libere_carte_basse_describes_the_discovered_card() -> None:
@@ -147,7 +147,7 @@ def test_libere_carte_basse_when_the_moved_card_is_low() -> None:
     after = apply_move(state, move)
     explanation = explain_move(state, move, after)
     assert "LIBERE_CARTE_BASSE" in explanation.labels
-    assert explanation.text == "Met le 2♣ à l'abri en attendant l'A♣."
+    assert explanation.text == "Tucks the 2♣ away while waiting for the A♣."
 
 
 def test_preparation_cell_gain_uses_recuperation_wording() -> None:
@@ -162,12 +162,12 @@ def test_preparation_cell_gain_uses_recuperation_wording() -> None:
     future = Move("freecell", 0, "column", 2, 1)
     explanation = explain_move(state, prep, after, following_moves=[future])
     assert "PREPARATION" in explanation.labels
-    assert "récupération d'une cellule" in explanation.text
-    assert "libération d'une cellule libre" not in explanation.text
+    assert "recovering a free cell" in explanation.text
+    assert "freeing a free cell" not in explanation.text
 
 
 def test_no_old_preparation_wording_anywhere() -> None:
-    old = "il dégage la suite sans progresser tout de suite"
+    old = "it clears the way without progressing right away"
     state = Deal.from_ms(2).initial_state()
     result = solve(state, time_limit=10)
     steps = explain_solution(state, result.solution)
@@ -212,21 +212,21 @@ def test_reverse_and_freecell_mistakes() -> None:
 
 
 def test_solvability_alert_only_blocks_on_proven_unsolvable() -> None:
-    unsolvable = SolveResult(status="unsolvable", message="Aucune solution")
+    unsolvable = SolveResult(status="unsolvable", message="No solution")
     alert = solvability_alert(unsolvable)
     assert alert is not None
     assert alert["severity"] == "danger"
     assert alert["type"] == "POINT_OF_NO_RETURN"
     assert solvability_alert(SolveResult(status="solved")) is None
 
-    uncertain = solvability_alert(SolveResult(status="timeout", message="Délai"))
+    uncertain = solvability_alert(SolveResult(status="timeout", message="Timeout"))
     assert uncertain is not None
     assert uncertain["severity"] == "info"
     assert uncertain["type"] == "ANALYSE_INCERTAINE"
     assert uncertain["discrete"] is True
-    assert uncertain["title"] == "Analyse incertaine"
+    assert uncertain["title"] == "Uncertain analysis"
 
-    limited = solvability_alert(SolveResult(status="limit", message="Limite"))
+    limited = solvability_alert(SolveResult(status="limit", message="Limit"))
     assert limited is not None
     assert limited["severity"] == "info"
     assert limited["discrete"] is True
@@ -240,19 +240,19 @@ def test_summary_moments() -> None:
         {
             "n": 1,
             "labels": ["LIBERE_CARTE_BASSE"],
-            "text": "Libère un As.",
+            "text": "Frees an Ace.",
             "is_error": False,
         },
         {
             "n": 2,
             "labels": ["PREPARATION"],
-            "text": "Coup de préparation.",
+            "text": "Preparation move.",
             "is_error": True,
             "severity": "warning",
             "error_type": "CELL_COST",
         },
     ]
-    errors = [{"type": "CELL_COST", "severity": "warning", "text": "Coût", "move_n": 2}]
+    errors = [{"type": "CELL_COST", "severity": "warning", "text": "Cost", "move_n": 2}]
     summary = build_summary(
         won=False,
         moves=2,

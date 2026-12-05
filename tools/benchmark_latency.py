@@ -1,21 +1,20 @@
-"""Benchmark de latence des indices et vérifications sur positions déviées.
+"""Latency benchmark for hints and checks on deviated positions.
 
-Rôle
-----
-Jouer des positions différentes (marches aléatoires depuis des donnes du
-réservoir), puis mesurer :
-
-- ``POST /api/hint`` (solution non cachée) ;
-- ``POST /api/check`` sur la même position (vérification synchrone).
-
-Entrées
+Purpose
 -------
-``data/seed/freecell_seed.db``, copiée dans une base temporaire. Aucune base
-de travail n'est modifiée.
+Play different positions (random walks from pool deals), then measure:
 
-Sortie
+- ``POST /api/hint`` (uncached solution);
+- ``POST /api/check`` on the same position (synchronous check).
+
+Inputs
 ------
-``docs/benchmarks/latency_benchmark.json`` (ou ``--output``).
+``data/seed/freecell_seed.db``, copied into a temporary database. No working
+database is modified.
+
+Output
+------
+``docs/benchmarks/latency_benchmark.json`` (or ``--output``).
 
 Usage
 -----
@@ -54,7 +53,7 @@ def percentile(values: list[float], ratio: float) -> float:
 
 
 def start_deviated_position(client, index: int):
-    """Crée une donne, la dévie de quelques coups et renvoie le payload."""
+    """Create a deal, deviate it by a few moves and return the payload."""
     response = client.get("/api/deal/new?level=1&source=pool&auto_play=0&no_net=1&cells=4")
     if response.status_code != 200:
         return None
@@ -92,7 +91,7 @@ def start_deviated_position(client, index: int):
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Benchmark de latence coach.")
+    parser = argparse.ArgumentParser(description="Coach latency benchmark.")
     parser.add_argument("--positions", type=int, default=50)
     parser.add_argument(
         "--output",
@@ -103,7 +102,7 @@ def main() -> None:
     seed = ROOT / "data" / "seed" / "freecell_seed.db"
     if not seed.is_file():
         raise SystemExit(
-            "data/seed/freecell_seed.db introuvable ; vérifiez la base de départ."
+            "data/seed/freecell_seed.db not found; check the seed database."
         )
     _TMP.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(seed, _TMP)
@@ -186,7 +185,7 @@ def main() -> None:
     output.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
     print()
     print(json.dumps({key: summary[key] for key in ("positions", "target_ms", "hint", "check")}, ensure_ascii=False, indent=2))
-    print("Écrit :", output.resolve())
+    print("Wrote:", output.resolve())
 
 
 if __name__ == "__main__":

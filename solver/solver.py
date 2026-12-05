@@ -1,14 +1,14 @@
-"""Solveur FreeCell.
+"""FreeCell solver.
 
-Deux stratégies complémentaires sont disponibles :
+Two complementary strategies are available:
 
-- une recherche en profondeur ordonnée (« soft DFS »), très efficace en
-  pratique et peu gourmande en mémoire ;
-- une recherche best-first pondérée (A* non optimal), utile en secours.
+- an ordered depth-first search ("soft DFS"), very effective in practice and
+  memory-efficient;
+- a weighted best-first search (non-optimal A*), useful as a fallback.
 
-Dans les deux cas, la table de transposition repose sur le hash canonique :
-les permutations de colonnes et de cellules libres sont fusionnées. Chaque
-solution renvoyée est rejouée par le moteur avant d'être acceptée.
+In both cases, the transposition table relies on the canonical hash:
+permutations of columns and free cells are merged. Every returned solution is
+replayed by the engine before being accepted.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ SearchMethod = Literal["dfs", "best_first", "auto"]
 
 @dataclass(slots=True)
 class SolveStats:
-    """Statistiques d'une exécution du solveur."""
+    """Statistics for one solver run."""
 
     algorithm: str = ""
     expanded: int = 0
@@ -41,7 +41,7 @@ class SolveStats:
 
     @property
     def states_per_second(self) -> float:
-        """Débit d'exploration, utile pour calibrer la difficulté."""
+        """Exploration rate, useful for calibrating difficulty."""
         return self.expanded / self.elapsed if self.elapsed > 0 else 0.0
 
     def to_dict(self) -> dict[str, object]:
@@ -58,7 +58,7 @@ class SolveStats:
 
 @dataclass(slots=True)
 class SolveResult:
-    """Résultat complet d'une résolution."""
+    """Complete result of a solve run."""
 
     status: SolveStatus
     solution: list[Move] = field(default_factory=list)
@@ -71,21 +71,21 @@ class SolveResult:
 
     @property
     def solvable(self) -> bool:
-        """Vrai si une solution a été trouvée (et non « peut-être »)."""
+        """True if a solution was found (and not "maybe")."""
         return self.status == "solved"
 
     @property
     def certain(self) -> bool:
-        """Vrai si le verdict est certain (solution ou épuisement complet)."""
+        """True if the verdict is certain (solution or complete exhaustion)."""
         return self.status in ("solved", "unsolvable")
 
     @property
     def verdict(self) -> SolveVerdict:
-        """Verdict public en trois états, utilisé par l'API et le coach.
+        """Public three-state verdict, used by the API and the coach.
 
-        - ``solvable`` : une solution a été trouvée ;
-        - ``unsolvable_proven`` : l'espace de recherche a été épuisé ;
-        - ``unknown_timeout`` : délai ou limite atteinte, sans preuve.
+        - ``solvable``: a solution was found;
+        - ``unsolvable_proven``: the search space was exhausted;
+        - ``unknown_timeout``: time or state limit reached, without proof.
         """
         if self.status == "solved":
             return "solvable"
@@ -124,16 +124,16 @@ class _Node:
 
 
 class Solver:
-    """Solveur configurable.
+    """Configurable solver.
 
     Args:
-        freecells_count: Variante (0 à 4 cellules).
-        time_limit: Budget en secondes.
-        max_states: Nombre maximal d'états développés.
-        method: ``dfs``, ``best_first`` ou ``auto`` (DFS puis best-first).
-        safe_foundation_only: Utiliser l'auto-play sécuritaire. Si False,
-            le solveur peut monter n'importe quelle carte en fondation.
-        weight: Poids de l'heuristique pour la recherche best-first.
+        freecells_count: Variant (0 to 4 cells).
+        time_limit: Budget in seconds.
+        max_states: Maximum number of expanded states.
+        method: ``dfs``, ``best_first`` or ``auto`` (DFS then best-first).
+        safe_foundation_only: Use safe auto-play. If False, the solver may
+            move any card to the foundation.
+        weight: Heuristic weight for the best-first search.
     """
 
     def __init__(
@@ -147,7 +147,7 @@ class Solver:
         weight: float = 1.8,
     ) -> None:
         if not 0 <= freecells_count <= 4:
-            raise ValueError("Le nombre de cellules libres doit être compris entre 0 et 4")
+            raise ValueError("The number of free cells must be between 0 and 4")
         self.freecells_count = freecells_count
         self.time_limit = time_limit
         self.max_states = max_states
@@ -156,19 +156,19 @@ class Solver:
         self.weight = weight
 
     # ------------------------------------------------------------------
-    # API publique
+    # Public API
     # ------------------------------------------------------------------
     def solve(self, state: State) -> SolveResult:
-        """Résout une position et renvoie une solution validée."""
+        """Solve a position and return a validated solution."""
         if state.freecell_capacity != self.freecells_count:
-            # On adapte la variante à l'état reçu, plus sûr que de faire
-            # confiance à l'appelant.
+            # Adapt the variant to the received state, safer than trusting
+            # the caller.
             self.freecells_count = state.freecell_capacity
         started = time.monotonic()
         stats = SolveStats()
 
         if state.is_won:
-            return SolveResult(status="solved", solution=[], stats=stats, message="Partie déjà gagnée.")
+            return SolveResult(status="solved", solution=[], stats=stats, message="Game already won.")
 
         if self.method == "dfs":
             result = self._search_dfs(state, started, stats, deadline=started + self.time_limit)
@@ -177,8 +177,8 @@ class Solver:
                 state, started, stats, deadline=started + self.time_limit
             )
         else:
-            # Première tentative : DFS rapide. Si elle échoue sans prouver
-            # l'insolubilité, on consacre le reste du temps à best-first.
+            # First attempt: fast DFS. If it fails without proving
+            # unsolvability, spend the remaining time on best-first.
             split = started + self.time_limit * 0.65
             result = self._search_dfs(state, started, stats, deadline=split)
             if result.status not in ("solved", "unsolvable"):
@@ -196,12 +196,12 @@ class Solver:
             result = SolveResult(
                 status="invalid",
                 stats=stats,
-                message="Solution invalide : le moteur a refusé de la rejouer.",
+                message="Invalid solution: the engine refused to replay it.",
             )
         return result
 
     # ------------------------------------------------------------------
-    # Recherche DFS
+    # DFS search
     # ------------------------------------------------------------------
     def _search_dfs(
         self,
@@ -229,14 +229,14 @@ class Solver:
                 return SolveResult(
                     status="timeout",
                     stats=stats,
-                    message="Délai de recherche dépassé.",
+                    message="Search time limit exceeded.",
                 )
             if stats.expanded >= self.max_states:
                 stats.limit_reached = True
                 return SolveResult(
                     status="limit",
                     stats=stats,
-                    message="Limite d'états atteinte.",
+                    message="State limit reached.",
                 )
 
             node = stack.pop()
@@ -255,8 +255,8 @@ class Solver:
                 node.state, safe_foundation_only=self.safe_foundation_only
             )
             stats.generated += len(children)
-            # Empiler du moins prometteur au plus prometteur pour que le
-            # meilleur coup soit développé immédiatement.
+            # Push from least to most promising so the best move is expanded
+            # immediately.
             for priority, _move, child, segment in reversed(children):
                 child_key = child.canonical_key()
                 if child_key in closed or child_key in enqueued:
@@ -275,11 +275,11 @@ class Solver:
         return SolveResult(
             status="unsolvable",
             stats=stats,
-            message="Espace de recherche épuisé : aucune solution.",
+            message="Search space exhausted: no solution.",
         )
 
     # ------------------------------------------------------------------
-    # Recherche best-first
+    # Best-first search
     # ------------------------------------------------------------------
     def _search_best_first(
         self,
@@ -310,14 +310,14 @@ class Solver:
                 return SolveResult(
                     status="timeout",
                     stats=stats,
-                    message="Délai de recherche dépassé.",
+                    message="Search time limit exceeded.",
                 )
             if stats.expanded >= self.max_states:
                 stats.limit_reached = True
                 return SolveResult(
                     status="limit",
                     stats=stats,
-                    message="Limite d'états atteinte.",
+                    message="State limit reached.",
                 )
 
             _f, _tie, _counter, node = heapq.heappop(heap)
@@ -360,11 +360,11 @@ class Solver:
         return SolveResult(
             status="unsolvable",
             stats=stats,
-            message="Espace de recherche épuisé : aucune solution.",
+            message="Search space exhausted: no solution.",
         )
 
     # ------------------------------------------------------------------
-    # Outils internes
+    # Internal helpers
     # ------------------------------------------------------------------
     def _normalise(self, state: State) -> tuple[State, list[Move]]:
         if not self.safe_foundation_only:
@@ -372,8 +372,8 @@ class Solver:
         return auto_play_safe(state)
 
     def _priority(self, state: State, depth: int) -> float:
-        # g + w*h : la partie « profondeur » évite de tourner en rond, tandis
-        # que l'heuristique favorise les cartes basses dégagées.
+        # g + w*h: the depth part avoids going in circles, while the
+        # heuristic favors exposed low cards.
         return depth + self.weight * state_score(state)
 
     def _solved_result(self, moves: list[Move], stats: SolveStats) -> SolveResult:
@@ -381,7 +381,7 @@ class Solver:
             status="solved",
             solution=moves,
             stats=stats,
-            message=f"Solution trouvée en {len(moves)} coups.",
+            message=f"Solution found in {len(moves)} moves.",
         )
 
     @staticmethod
@@ -403,7 +403,7 @@ def solve_state(
     method: SearchMethod = "auto",
     freecells_count: int | None = None,
 ) -> SolveResult:
-    """Raccourci fonctionnel autour de ``Solver``."""
+    """Functional shortcut around ``Solver``."""
     solver = Solver(
         freecells_count=state.freecell_capacity if freecells_count is None else freecells_count,
         time_limit=time_limit,

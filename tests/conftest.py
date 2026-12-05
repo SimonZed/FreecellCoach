@@ -1,4 +1,4 @@
-"""Fixtures partagées des tests FreeCell Coach."""
+"""Shared fixtures for the FreeCell Coach tests."""
 
 from __future__ import annotations
 
@@ -18,10 +18,10 @@ from workers.deal_pool import DealPool
 
 @pytest.fixture(autouse=True)
 def isolated_appdata(monkeypatch, tmp_path):
-    """Empêche les tests d'écrire dans le vrai dossier ``%APPDATA%``.
+    """Prevent tests from writing to the real ``%APPDATA%`` folder.
 
-    Les tests de migration et de sauvegarde doivent toujours travailler dans
-    des dossiers temporaires, même s'ils utilisent les valeurs par défaut.
+    Migration and backup tests must always work in temporary folders, even
+    when they use the default values.
     """
     appdata = tmp_path / "appdata"
     appdata.mkdir()
@@ -37,7 +37,7 @@ def database_path(tmp_path_factory: pytest.TempPathFactory) -> Path:
 @pytest.fixture(scope="session")
 def prepared_deal(database_path: Path) -> dict:
     if not fcsolve_available():
-        pytest.skip("fc-solve est requis pour les tests d'intégration avec une donne complète.")
+        pytest.skip("fc-solve is required for integration tests with a complete deal.")
     database = Database(database_path)
     database.init_schema()
     pool = DealPool(database)

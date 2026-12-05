@@ -1,19 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Full English translation of the interface, coach messages, lessons, tests,
+  documentation and card indices.
+- Added the MIT license.
+
 ## 1.1.0 — 2026-10-30
 
-- Nouvelles cartes SVG/PNG issues de SVGCards (domaine public), avec figures
-  de Byron Knoll et index localisés en français.
-- Corrections du coach : coups de la solution non comptés comme erreurs,
-  indices légers limités à la zone, objectifs de préparation concrets.
-- Migrations SQLite versionnées, sauvegardes automatiques et fusion de la base
-  seed sans écraser les parties ni les statistiques.
-- Mode bureau pywebview, WebView2 avec repli navigateur, instance unique et
-  packaging PyInstaller.
-- Ménage du dépôt : caches supprimés, seed séparée de la base de travail,
-  scripts de benchmark/calibration déplacés dans `tools/`, imports morts
-  supprimés.
+- New SVG/PNG cards from SVGCards (public domain), with figures by Byron
+  Knoll and English indices.
+- Coach fixes: solution moves are no longer counted as errors, light hints
+  are limited to the relevant area, and preparation goals are concrete.
+- Versioned SQLite migrations, automatic backups and seed database merging
+  without overwriting games or statistics.
+- pywebview desktop mode, WebView2 with browser fallback, single instance and
+  PyInstaller packaging.
+- Repository cleanup: caches removed, seed separated from the working
+  database, benchmark/calibration scripts moved to `tools/`, dead imports
+  removed.
 
 ## 1.0.0
 
-- Version initiale de FreeCell Coach.
+- Initial version of FreeCell Coach.

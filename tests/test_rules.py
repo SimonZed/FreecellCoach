@@ -1,4 +1,4 @@
-"""Tests des règles : coups, supermove, auto-play, erreurs."""
+"""Rule tests: moves, supermove, auto-play, errors."""
 
 from __future__ import annotations
 
@@ -22,10 +22,10 @@ from engine.state import state_from_columns
 
 
 def supermove_state():
-    """Une séquence 8♥-7♣, une destination 9♠, une seule colonne vide.
+    """An 8♥-7♣ sequence, a 9♠ destination, a single empty column.
 
-    Quatre cellules occupées : capacité vers une colonne non vide = 2,
-    capacité vers une colonne vide = 1 (la destination ne compte pas).
+    Four occupied cells: capacity to a non-empty column = 2,
+    capacity to an empty column = 1 (the destination does not count).
     """
     return state_from_columns(
         [
@@ -61,19 +61,19 @@ def test_supermove_capacity_and_legality() -> None:
     assert legal.columns[1][-2] == Card.parse("8H")
 
     with pytest.raises(IllegalMove):
-        # Trop de cartes pour une destination vide.
+        # Too many cards for an empty destination.
         apply_move(state, Move("column", 0, "column", 2, 2))
     with pytest.raises(IllegalMove):
-        # La carte de base 7♣ ne va pas sur le 9♠.
+        # The bottom card 7♣ does not go onto the 9♠.
         apply_move(state, Move("column", 0, "column", 1, 1))
     with pytest.raises(IllegalMove):
-        # Une colonne vide peut recevoir une carte, pas cinq.
+        # An empty column can receive one card, not five.
         apply_move(state, Move("column", 0, "column", 2, 5))
 
 
 def test_freecell_rules() -> None:
     state = supermove_state()
-    # Les quatre cellules sont occupées.
+    # All four cells are occupied.
     with pytest.raises(IllegalMove):
         apply_move(state, Move("column", 0, "freecell", 0, 1))
     state2 = state_from_columns([["AC"], [], [], [], [], [], [], []], freecells=[None, None, None, None])
@@ -85,8 +85,8 @@ def test_freecell_rules() -> None:
 
 
 def test_foundation_rules_and_auto_play() -> None:
-    # Les fondations de trèfle attendent le 3♣, et les deux 2 rouges sont
-    # déjà montés : la montée du 3♣ est sûre.
+    # The club foundation expects the 3♣, and both red 2s are already
+    # up: moving the 3♣ is safe.
     state = state_from_columns(
         [["3C"], [], [], [], [], [], [], []],
         freecells=[None, None, None, None],
@@ -98,7 +98,7 @@ def test_foundation_rules_and_auto_play() -> None:
     assert len(moves) == 1
     assert state.foundation_top(0) == Card.parse("3C")
 
-    # Le 2♦ manque : le 3♣ n'est pas sûr.
+    # The 2♦ is missing: the 3♣ is not safe.
     unsafe = state_from_columns(
         [["3C"], [], [], [], [], [], [], []],
         freecells=[None, None, None, None],

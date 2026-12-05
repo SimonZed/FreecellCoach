@@ -1,4 +1,4 @@
-"""Point d'entrée du solveur : fc-solve si disponible, sinon Python."""
+"""Solver entry point: fc-solve when available, otherwise Python."""
 
 from __future__ import annotations
 
@@ -24,10 +24,10 @@ def solve(
     prefer_fcsolve: bool = True,
     method: str = "auto",
 ) -> SolveResult:
-    """Résout une position avec le meilleur moteur disponible.
+    """Solve a position with the best available engine.
 
-    Le solveur C est utilisé en priorité car il est beaucoup plus rapide et
-    sait prouver l'insolubilité. Le solveur Python reste le repli portable.
+    The C solver is used first because it is much faster and can prove
+    unsolvability. The Python solver remains the portable fallback.
     """
     if prefer_fcsolve and fcsolve_available():
         result = solve_with_fcsolve(state, time_limit=time_limit, method=method)

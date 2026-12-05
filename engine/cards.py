@@ -1,16 +1,16 @@
-"""Cartes, couleurs et rangs.
+"""Cards, suits and ranks.
 
-Une carte est représentée par un entier compact de 0 à 51 :
+A card is represented by a compact integer from 0 to 51:
 
-    code = (rang - 1) * 4 + couleur
+    code = (rank - 1) * 4 + suit
 
-avec rang de 1 (As) à 13 (Roi) et couleur de 0 à 3 dans l'ordre
-♣ (trèfle), ♦ (carreau), ♥ (cœur), ♠ (pique).
+with rank from 1 (Ace) to 13 (King) and suit from 0 to 3 in the order
+♣ (clubs), ♦ (diamonds), ♥ (hearts), ♠ (spades).
 
-``Card`` est une sous-classe de ``int`` : elle se compare et se hache aussi
-vite qu'un entier, tout en exposant ``rank``, ``suit``, ``color`` et une
-notation lisible (« TH » = 10♥). Ce compromis est important pour le solveur,
-qui manipule des centaines de milliers d'états.
+``Card`` is an ``int`` subclass: it compares and hashes as fast as an integer
+while exposing ``rank``, ``suit``, ``color`` and a readable notation
+("TH" = 10♥). This trade-off matters for the solver, which handles hundreds
+of thousands of states.
 """
 
 from __future__ import annotations
@@ -20,17 +20,17 @@ from typing import Iterable
 RANKS = "A23456789TJQK"
 SUITS = "CDHS"
 SUIT_SYMBOLS = "♣♦♥♠"
-SUIT_NAMES_FR = {
-    0: "trèfle",
-    1: "carreau",
-    2: "cœur",
-    3: "pique",
+SUIT_NAMES = {
+    0: "clubs",
+    1: "diamonds",
+    2: "hearts",
+    3: "spades",
 }
-SUIT_NAMES_FR_PLURAL = {
-    0: "trèfles",
-    1: "carreaux",
-    2: "cœurs",
-    3: "piques",
+SUIT_NAMES_PLURAL = {
+    0: "clubs",
+    1: "diamonds",
+    2: "hearts",
+    3: "spades",
 }
 
 CLUBS = 0
@@ -43,90 +43,90 @@ BLACK_SUITS = frozenset((CLUBS, SPADES))
 ACE = 1
 KING = 13
 
-#: Rangs dont la montée en fondation est toujours considérée comme sûre.
+#: Ranks whose foundation move is always considered safe.
 ALWAYS_SAFE_RANKS = frozenset((ACE, 2))
 
 
 class Card(int):
-    """Une carte de 52 cartes, encodée comme un entier de 0 à 51."""
+    """A card from a 52-card deck, encoded as an integer from 0 to 51."""
 
     __slots__ = ()
 
     def __new__(cls, code: int) -> "Card":
         if not 0 <= int(code) < 52:
-            raise ValueError(f"Code de carte invalide : {code!r}")
+            raise ValueError(f"Invalid card code: {code!r}")
         return int.__new__(cls, int(code))
 
     @classmethod
     def make(cls, rank: int, suit: int) -> "Card":
-        """Construit une carte depuis un rang (1..13) et une couleur (0..3)."""
+        """Build a card from a rank (1..13) and a suit (0..3)."""
         if not 1 <= rank <= 13:
-            raise ValueError(f"Rang invalide : {rank!r}")
+            raise ValueError(f"Invalid rank: {rank!r}")
         if not 0 <= suit <= 3:
-            raise ValueError(f"Couleur invalide : {suit!r}")
+            raise ValueError(f"Invalid suit: {suit!r}")
         return cls((rank - 1) * 4 + suit)
 
     @classmethod
     def parse(cls, text: str) -> "Card":
-        """Analyse une notation telle que ``AC``, ``TH``, ``10D`` ou ``J♠``."""
+        """Parse a notation such as ``AC``, ``TH``, ``10D`` or ``J♠``."""
         value = text.strip().upper()
         if not value:
-            raise ValueError("Carte vide")
-        # Symboles Unicode éventuels.
+            raise ValueError("Empty card")
+        # Optional Unicode symbols.
         value = value.replace("♣", "C").replace("♦", "D").replace("♥", "H").replace("♠", "S")
         suit_char = value[-1]
         rank_text = value[:-1]
         if rank_text == "10":
             rank_text = "T"
         if suit_char not in SUITS or len(rank_text) != 1:
-            raise ValueError(f"Notation de carte invalide : {text!r}")
+            raise ValueError(f"Invalid card notation: {text!r}")
         try:
             rank = RANKS.index(rank_text) + 1
         except ValueError as exc:
-            raise ValueError(f"Rang invalide : {text!r}") from exc
+            raise ValueError(f"Invalid rank: {text!r}") from exc
         return cls.make(rank, SUITS.index(suit_char))
 
     @property
     def rank(self) -> int:
-        """Rang, de 1 (As) à 13 (Roi)."""
+        """Rank, from 1 (Ace) to 13 (King)."""
         return int(self) // 4 + 1
 
     @property
     def suit(self) -> int:
-        """Couleur, de 0 (♣) à 3 (♠)."""
+        """Suit, from 0 (♣) to 3 (♠)."""
         return int(self) % 4
 
     @property
     def color(self) -> str:
-        """``"red"`` ou ``"black"``."""
+        """``"red"`` or ``"black"``."""
         return "red" if self.suit in RED_SUITS else "black"
 
     @property
     def is_red(self) -> bool:
-        """Vrai pour un carreau ou un cœur."""
+        """True for a diamond or a heart."""
         return self.suit in RED_SUITS
 
     @property
     def code(self) -> str:
-        """Notation courte, par exemple ``JD`` ou ``TH``."""
+        """Short notation, for example ``JD`` or ``TH``."""
         return f"{RANKS[self.rank - 1]}{SUITS[self.suit]}"
 
     @property
-    def label_fr(self) -> str:
-        """Libellé français, par exemple « Valet de carreau »."""
+    def label(self) -> str:
+        """Display label, for example "Jack of diamonds"."""
         names = {
-            1: "As",
-            11: "Valet",
-            12: "Dame",
-            13: "Roi",
+            1: "Ace",
+            11: "Jack",
+            12: "Queen",
+            13: "King",
         }
         rank = names.get(self.rank, str(self.rank))
-        suit = SUIT_NAMES_FR[self.suit]
-        return f"{rank} de {suit}"
+        suit = SUIT_NAMES[self.suit]
+        return f"{rank} of {suit}"
 
     @property
     def symbol(self) -> str:
-        """Rang suivi du symbole de couleur, par exemple ``10♥``."""
+        """Rank followed by the suit symbol, for example ``10♥``."""
         return f"{_rank_label(self.rank)}{SUIT_SYMBOLS[self.suit]}"
 
     def __repr__(self) -> str:
@@ -142,30 +142,30 @@ def _rank_label(rank: int) -> str:
     if rank == 10:
         return "10"
     if rank == 11:
-        return "V"
+        return "J"
     if rank == 12:
-        return "D"
+        return "Q"
     if rank == 13:
-        return "R"
+        return "K"
     return str(rank)
 
 
 def card_from_code(code: int) -> Card:
-    """Convertit un entier 0..51 en ``Card`` (raccourci du solveur)."""
+    """Convert an integer 0..51 into a ``Card`` (solver shortcut)."""
     return Card(code)
 
 
 def make_deck() -> list[Card]:
-    """Renvoie le paquet ordonné : AC, AD, AH, AS, 2C, … KS."""
+    """Return the ordered deck: AC, AD, AH, AS, 2C, … KS."""
     return [Card(i) for i in range(52)]
 
 
 def parse_cards(text: str) -> list[Card]:
-    """Analyse une suite de cartes séparées par des espaces ou des virgules."""
+    """Parse a series of cards separated by spaces or commas."""
     cleaned = text.replace(",", " ")
     return [Card.parse(part) for part in cleaned.split()]
 
 
 def sort_cards(cards: Iterable[Card]) -> tuple[Card, ...]:
-    """Trie par rang puis couleur (utile pour un affichage stable)."""
+    """Sort by rank then suit (useful for stable display)."""
     return tuple(sorted(cards, key=lambda card: (card.rank, card.suit)))

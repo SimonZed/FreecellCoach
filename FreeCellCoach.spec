@@ -1,11 +1,11 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""Recette PyInstaller de FreeCell Coach (Windows, mode onedir).
+"""PyInstaller recipe for FreeCell Coach (Windows, onedir mode).
 
-Construire avec :
+Build with:
 
     python -m PyInstaller --noconfirm --clean FreeCellCoach.spec
 
-ou simplement :
+or simply:
 
     .\\build.ps1
 """
@@ -37,8 +37,8 @@ binaries = [
     (str(ROOT / "vendor" / "fc-solve" / "libfreecell-solver.dll"), "vendor/fc-solve"),
 ]
 
-# pywebview choisit sa plateforme par import dynamique : PyInstaller ne peut
-# pas toujours le voir seul. On garde explicitement la pile Windows.
+# pywebview selects its platform through dynamic imports: PyInstaller cannot
+# always detect it on its own. Explicitly keep the Windows stack.
 hiddenimports = [
     "webview.platforms.winforms",
     "webview.platforms.edgechromium",

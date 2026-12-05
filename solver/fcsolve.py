@@ -1,9 +1,8 @@
-"""Adaptateur pour le solveur C ``fc-solve`` (Freecell Solver).
+"""Adapter for the C solver ``fc-solve`` (Freecell Solver).
 
-Le binaire Windows 64 bits est fourni dans ``vendor/fc-solve`` avec sa
-licence MIT/Expat. Sur les autres plateformes, l'adaptateur cherche
-``fc-solve`` dans le ``PATH``. Si le binaire est absent, l'application se
-rabat sur le solveur Python.
+The 64-bit Windows binary is bundled in ``vendor/fc-solve`` with its MIT/Expat
+license. On other platforms, the adapter looks for ``fc-solve`` in ``PATH``.
+If the binary is missing, the application falls back to the Python solver.
 """
 
 from __future__ import annotations
@@ -29,14 +28,14 @@ _GENERATED_RE = re.compile(r"This scan generated (\d+) states\.")
 
 
 def bundled_binary() -> Path | None:
-    """Chemin du binaire fourni avec l'application, s'il existe."""
+    """Path of the binary bundled with the application, if it exists."""
     suffix = ".exe" if os.name == "nt" else ""
     path = config.BASE_DIR / "vendor" / "fc-solve" / f"fc-solve{suffix}"
     return path if path.is_file() else None
 
 
 def find_binary() -> Path | None:
-    """Trouve ``fc-solve`` : variable d'environnement, binaire fourni ou PATH."""
+    """Find ``fc-solve``: environment variable, bundled binary or PATH."""
     env_path = os.environ.get("FC_SOLVE_PATH")
     if env_path:
         candidate = Path(env_path)
@@ -50,12 +49,12 @@ def find_binary() -> Path | None:
 
 
 def available() -> bool:
-    """Vrai si le solveur C est utilisable sur cette machine."""
+    """True if the C solver is usable on this machine."""
     return find_binary() is not None
 
 
 def state_to_board(state: State) -> str:
-    """Sérialise une position au format d'entrée de Freecell Solver."""
+    """Serialize a position to Freecell Solver's input format."""
     foundations = state.foundations
     lines = [
         f"Foundations: H-{foundations[2]} C-{foundations[0]} "
@@ -68,12 +67,12 @@ def state_to_board(state: State) -> str:
 
 
 def compact_freecells(state: State) -> State:
-    """Alias de ``State.compact_freecells`` conservé pour l'API du solveur."""
+    """Alias of ``State.compact_freecells`` kept for the solver API."""
     return state.compact_freecells()
 
 
 def _parse_moves(output: str, start: State) -> tuple[list[Move], State] | None:
-    """Traduit la sortie texte de fc-solve en coups du moteur et les rejoue."""
+    """Translate fc-solve text output into engine moves and replay them."""
     current = start
     moves: list[Move] = []
     for line in output.splitlines():
@@ -119,15 +118,15 @@ def solve_with_fcsolve(
     method: str = "auto",
     extra_args: list[str] | None = None,
 ) -> SolveResult | None:
-    """Résout une position avec fc-solve.
+    """Solve a position with fc-solve.
 
-    En mode ``auto``, plusieurs scans complémentaires sont essayés : le
-    best-first ``a-star`` est très rapide sur la majorité des donnes, puis
-    ``soft-dfs`` et ``random-dfs`` prennent le relais sur les donnes coriaces.
-    Chaque solution est rejouée par le moteur Python avant d'être acceptée.
+    In ``auto`` mode, several complementary scans are tried: best-first
+    ``a-star`` is very fast on most deals, then ``soft-dfs`` and ``random-dfs``
+    take over on stubborn deals. Every solution is replayed by the Python
+    engine before being accepted.
 
     Returns:
-        Un ``SolveResult``, ou ``None`` si le binaire est indisponible.
+        A ``SolveResult``, or ``None`` if the binary is unavailable.
     """
     binary = find_binary()
     if binary is None:
@@ -149,7 +148,7 @@ def solve_with_fcsolve(
             extra_args=extra_args,
         )
 
-    # Budgets : a-star d'abord (excellent en moyenne), puis les DFS.
+    # Budgets: a-star first (excellent on average), then the DFS scans.
     total = max(0.2, time_limit)
     first_budget = min(1.5, total * 0.55)
     budgets = [first_budget]
@@ -191,7 +190,7 @@ def _run_fcsolve_once(
     *,
     extra_args: list[str] | None = None,
 ) -> SolveResult:
-    """Exécute un scan fc-solve et convertit sa sortie."""
+    """Run one fc-solve scan and convert its output."""
     args = [
         str(binary),
         "--freecells-num",
@@ -232,10 +231,10 @@ def _run_fcsolve_once(
         return SolveResult(
             status="timeout",
             stats=stats,
-            message=f"Délai du solveur C dépassé ({method}).",
+            message=f"C solver time limit exceeded ({method}).",
         )
     except OSError:
-        return SolveResult(status="invalid", message="Impossible d'exécuter fc-solve.")
+        return SolveResult(status="invalid", message="Could not run fc-solve.")
 
     elapsed = time.monotonic() - started
     output = _decode(completed.stdout) + _decode(completed.stderr)
@@ -250,8 +249,8 @@ def _run_fcsolve_once(
     if parsed is not None:
         moves, final_state = parsed
         if not final_state.is_won:
-            # Certains presets effectuent des montées implicites. On les
-            # complète avec l'auto-play sécuritaire du moteur.
+            # Some presets perform implicit foundation moves. Complete them
+            # with the engine's safe auto-play.
             final_state, auto_moves = auto_play_safe(final_state)
             if final_state.is_won:
                 moves = moves + auto_moves
@@ -261,25 +260,25 @@ def _run_fcsolve_once(
                 status="solved",
                 solution=moves,
                 stats=stats,
-                message=f"Solution trouvée par fc-solve ({method}) en {len(moves)} coups.",
+                message=f"Solution found by fc-solve ({method}) in {len(moves)} moves.",
             )
 
     if "could not solve" in output.lower() or "unsolvable" in output.lower():
-        reason = "Insoluble (espace de recherche épuisé par fc-solve)."
+        reason = "Unsolvable (search space exhausted by fc-solve)."
         if "exceeded" in output.lower():
             return SolveResult(
                 status="limit",
                 stats=stats,
-                message="Limite d'itérations atteinte : verdict incertain.",
+                message="Iteration limit reached: uncertain verdict.",
             )
         return SolveResult(status="unsolvable", stats=stats, message=reason)
 
     if "exceeded" in output.lower():
-        return SolveResult(status="limit", stats=stats, message="Limite d'itérations atteinte.")
+        return SolveResult(status="limit", stats=stats, message="Iteration limit reached.")
     return SolveResult(
         status="invalid",
         stats=stats,
-        message="Sortie de fc-solve illisible ou solution invalide.",
+        message="Unreadable fc-solve output or invalid solution.",
     )
 
 

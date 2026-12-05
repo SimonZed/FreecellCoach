@@ -1,4 +1,4 @@
-"""Tests de la calibration de difficulté."""
+"""Difficulty calibration tests."""
 
 from __future__ import annotations
 

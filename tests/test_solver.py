@@ -1,4 +1,4 @@
-"""Tests du solveur et de la validation des solutions."""
+"""Solver tests and solution validation."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from solver.solver import SolveResult, Solver
 
 requires_fcsolve = pytest.mark.skipif(
     not fcsolve_available(),
-    reason="fc-solve est recommandé pour les résolutions complètes ; installez-le ou utilisez le binaire fourni.",
+    reason="fc-solve is recommended for complete solves; install it or use the bundled binary.",
 )
 
 
@@ -65,21 +65,21 @@ def test_solver_reports_timing() -> None:
 @requires_fcsolve
 @pytest.mark.skipif(
     os.environ.get("RUN_SOLVER_RANGE") != "1",
-    reason="Définir RUN_SOLVER_RANGE=1 pour résoudre les donnes 1 à 100.",
+    reason="Set RUN_SOLVER_RANGE=1 to solve deals 1 to 100.",
 )
 def test_solve_first_100_deals() -> None:
     for number in range(1, 101):
         result = solve(Deal.from_ms(number).initial_state(), time_limit=10)
-        assert result.status == "solved", f"Donne {number} : {result.status}"
+        assert result.status == "solved", f"Deal {number}: {result.status}"
 
 
 def test_fcsolve_is_available_on_this_platform() -> None:
-    # Ce test documente l'option recommandée ; le solveur Python reste un repli.
+    # This test documents the recommended option; the Python solver remains a fallback.
     assert fcsolve_available() in (True, False)
 
 
 def test_python_solver_goal_detection() -> None:
-    """Le repli Python doit au moins reconnaître une position déjà gagnée."""
+    """The Python fallback must at least recognize an already won position."""
     from engine.state import State
 
     won = State(columns=tuple(() for _ in range(8)), freecells=(None,) * 4, foundations=(13, 13, 13, 13))

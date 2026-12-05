@@ -1,1 +1,1 @@
-"""Coach pédagogique : analyse, plan, explications et détection d'erreurs."""
+"""Teaching coach: analysis, plan, explanations and mistake detection."""

@@ -1,62 +1,62 @@
-# Migrations SQLite
+# SQLite migrations
 
-Le schéma de base est `db/schema.sql` et correspond à **`PRAGMA user_version = 1`**.
-Les évolutions suivantes se placent dans ce dossier.
+The baseline schema is `db/schema.sql` and corresponds to **`PRAGMA user_version = 1`**.
+Later changes go in this folder.
 
-## Nommer une migration
+## Naming a migration
 
 ```text
-002_ajout_colonne_exemple.sql
-003_creation_index_exemple.sql
+002_add_example_column.sql
+003_create_example_index.sql
 004_...
 ```
 
-- Les trois premiers chiffres sont la version cible, dans l'ordre croissant.
-- Le préfixe `001_` n'est pas utilisé : la version 1 est le schéma de base.
-- Un fichier ne doit pas contenir `BEGIN` ni `COMMIT` : le migrateur ouvre et
-  ferme lui-même la transaction et met à jour `PRAGMA user_version` dans la
-  même transaction.
-- Les instructions doivent être idempotentes autant que possible
-  (`CREATE INDEX IF NOT EXISTS`, etc.) même si un fichier n'est normalement
-  appliqué qu'une fois.
+- The first three digits are the target version, in ascending order.
+- The `001_` prefix is not used: version 1 is the baseline schema.
+- A file must not contain `BEGIN` or `COMMIT`: the migrator opens and closes
+  the transaction itself and updates `PRAGMA user_version` in the same
+  transaction.
+- Statements should be idempotent whenever possible
+  (`CREATE INDEX IF NOT EXISTS`, etc.) even though a file is normally applied
+  only once.
 
-## Exemple
+## Example
 
 ```sql
--- db/migrations/002_ajout_colonne_exemple.sql
-ALTER TABLE deals ADD COLUMN exemple TEXT;
+-- db/migrations/002_add_example_column.sql
+ALTER TABLE deals ADD COLUMN example TEXT;
 ```
 
-## Déroulement au démarrage
+## Startup sequence
 
-`Database.init_schema()` appelle `db/migrator.py` :
+`Database.init_schema()` calls `db/migrator.py`:
 
-1. lit `PRAGMA user_version` ;
-2. refuse la base sans aucune écriture si sa version est supérieure à celle
-   connue par l'application ;
-3. sauvegarde la base dans `%APPDATA%\FreeCellCoach` avant toute migration
-   (`freecell.db.bak-AAAAMMJJ-HHMMSS`), en conservant les 3 dernières ;
-4. applique le schéma de base puis chaque migration manquante, une par
-   transaction ;
-5. ne valide la version d'une migration que si tout son SQL a réussi.
+1. reads `PRAGMA user_version`;
+2. refuses the database without any write if its version is newer than the
+   one known by the application;
+3. backs up the database to `%APPDATA%\FreeCellCoach` before any migration
+   (`freecell.db.bak-YYYYMMDD-HHMMSS`), keeping the last 3 backups;
+4. applies the baseline schema then each missing migration, one transaction
+   per file;
+5. only commits a migration version if all of its SQL succeeded.
 
-Une erreur dans une migration annule son contenu et laisse la version
-précédente intacte. La sauvegarde reste disponible.
+An error in a migration cancels its contents and leaves the previous version
+intact. The backup remains available.
 
-## Tester une migration
+## Testing a migration
 
-Créer une base de test en version 1, puis appeler :
+Create a test database at version 1, then call:
 
 ```python
 from pathlib import Path
 from db.migrator import migrate
 
 result = migrate(
-    Path("ma-base-test.db"),
-    backup_dir=Path("sauvegardes-test"),
+    Path("my-test-db.db"),
+    backup_dir=Path("test-backups"),
     migrations_dir=Path("db/migrations"),
 )
 ```
 
-Les tests automatisés couvrent aussi une migration volontairement en échec
-pour vérifier le rollback et l'intégrité de la sauvegarde.
+The automated tests also cover a deliberately failing migration to verify
+rollback and backup integrity.

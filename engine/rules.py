@@ -1,8 +1,8 @@
-"""Règles du FreeCell : coups légaux, supermove et auto-play sécuritaire.
+"""FreeCell rules: legal moves, supermove and safe auto-play.
 
-Toutes les fonctions sont pures : elles reçoivent un état immuable et
-renvoient un nouvel état. Le serveur peut donc valider chaque coup sans
-jamais faire confiance au client.
+All functions are pure: they receive an immutable state and return a new
+state. The server can therefore validate every move without ever trusting the
+client.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ DestKind = Literal["column", "freecell", "foundation"]
 
 
 class IllegalMove(ValueError):
-    """Coup refusé par les règles."""
+    """Move rejected by the rules."""
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
@@ -27,7 +27,7 @@ class IllegalMove(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class Move:
-    """Un coup. ``count`` > 1 représente un supermove de plusieurs cartes."""
+    """A move. ``count`` > 1 represents a multi-card supermove."""
 
     source: SourceKind
     source_index: int
@@ -37,14 +37,14 @@ class Move:
 
     def __post_init__(self) -> None:
         if self.source not in ("column", "freecell"):
-            raise ValueError(f"Source inconnue : {self.source!r}")
+            raise ValueError(f"Unknown source: {self.source!r}")
         if self.dest not in ("column", "freecell", "foundation"):
-            raise ValueError(f"Destination inconnue : {self.dest!r}")
+            raise ValueError(f"Unknown destination: {self.dest!r}")
         if self.count < 1:
-            raise ValueError("Un coup déplace au moins une carte")
+            raise ValueError("A move moves at least one card")
 
     def to_dict(self) -> dict[str, object]:
-        """Forme JSON minimale (les cartes sont ajoutées par ``describe_move``)."""
+        """Minimal JSON form (cards are added by ``describe_move``)."""
         return {
             "source": self.source,
             "source_index": self.source_index,
@@ -55,7 +55,7 @@ class Move:
 
     @classmethod
     def from_dict(cls, data: dict[str, object]) -> "Move":
-        """Reconstruit un coup reçu du client."""
+        """Rebuild a move received from the client."""
         return cls(
             source=str(data["source"]),  # type: ignore[arg-type]
             source_index=int(data["source_index"]),  # type: ignore[arg-type]
@@ -66,22 +66,22 @@ class Move:
 
 
 # ----------------------------------------------------------------------
-# Lecture de l'état
+# Reading the state
 # ----------------------------------------------------------------------
 def opposite_suits(suit: int) -> tuple[int, int]:
-    """Les deux couleurs opposées à ``suit`` (trèfle/pique ou carreau/cœur)."""
+    """The two suits opposite to ``suit`` (clubs/spades or diamonds/hearts)."""
     if suit in RED_SUITS:
         return (0, 3)
     return (1, 2)
 
 
 def can_stack(card: Card, on_card: Card) -> bool:
-    """Vrai si ``card`` peut être posée sur ``on_card`` (rang -1, autre couleur)."""
+    """True if ``card`` can be placed on ``on_card`` (rank -1, other color)."""
     return card.rank == on_card.rank - 1 and card.is_red != on_card.is_red
 
 
 def is_valid_sequence(cards: Iterable[Card]) -> bool:
-    """Vrai si les cartes forment une séquence décroissante alternée."""
+    """True if the cards form a descending alternating sequence."""
     sequence = tuple(cards)
     return all(
         can_stack(sequence[index], sequence[index - 1])
@@ -90,7 +90,7 @@ def is_valid_sequence(cards: Iterable[Card]) -> bool:
 
 
 def movable_sequence_lengths(state: State, column_index: int) -> int:
-    """Longueur de la plus longue séquence valide au sommet d'une colonne."""
+    """Length of the longest valid sequence at the top of a column."""
     column = state.columns[column_index]
     if not column:
         return 0
@@ -105,16 +105,16 @@ def movable_sequence_lengths(state: State, column_index: int) -> int:
 
 
 def foundation_accepts(state: State, card: Card) -> bool:
-    """Vrai si la carte est la suivante attendue sur sa fondation."""
+    """True if the card is the next expected card on its foundation."""
     return state.foundations[card.suit] == card.rank - 1
 
 
 def safe_for_foundation(state: State, card: Card) -> bool:
-    """Applique la règle d'auto-play sécuritaire.
+    """Apply the safe auto-play rule.
 
-    - As et 2 : toujours sûrs ;
-    - rang R ≥ 3 : seulement si les deux cartes de rang R-1 de couleur
-      opposée sont déjà en fondation.
+    - Aces and 2s: always safe;
+    - rank R ≥ 3: only if both rank R-1 cards of the opposite color are
+      already on the foundations.
     """
     if not foundation_accepts(state, card):
         return False
@@ -125,7 +125,7 @@ def safe_for_foundation(state: State, card: Card) -> bool:
 
 
 def find_card(state: State, card: Card) -> tuple[str, int, int] | None:
-    """Localise une carte : (type, index, profondeur depuis le sommet)."""
+    """Locate a card: (type, index, depth from the top)."""
     for column_index, column in enumerate(state.columns):
         for offset, current in enumerate(reversed(column)):
             if current == card:
@@ -137,7 +137,7 @@ def find_card(state: State, card: Card) -> tuple[str, int, int] | None:
 
 
 # ----------------------------------------------------------------------
-# Génération des coups
+# Move generation
 # ----------------------------------------------------------------------
 def legal_moves(
     state: State,
@@ -145,14 +145,14 @@ def legal_moves(
     include_foundations: bool = True,
     collapse_empty: bool = False,
 ) -> list[Move]:
-    """Énumère les coups légaux.
+    """Enumerate legal moves.
 
     Args:
-        state: Position courante.
-        include_foundations: Inclure les montées en fondation.
-        collapse_empty: Ne proposer qu'une seule colonne vide et une seule
-            cellule vide comme destination (indispensable au solveur, car
-            elles sont interchangeables).
+        state: Current position.
+        include_foundations: Include foundation moves.
+        collapse_empty: Offer only one empty column and one empty cell as
+            destinations (required by the solver, since they are
+            interchangeable).
     """
     moves: list[Move] = []
     empty_columns = list(state.empty_columns)
@@ -160,7 +160,7 @@ def legal_moves(
     empty_column_destinations = empty_columns[:1] if collapse_empty else empty_columns
     empty_cell_destinations = empty_freecells[:1] if collapse_empty else empty_freecells
 
-    # --- Depuis les colonnes ------------------------------------------
+    # --- From the columns ---------------------------------------------
     for source_index, column in enumerate(state.columns):
         if not column:
             continue
@@ -174,7 +174,7 @@ def legal_moves(
 
         sequence_limit = movable_sequence_lengths(state, source_index)
 
-        # Colonnes non vides : tester les différentes longueurs de séquence.
+        # Non-empty columns: try the different sequence lengths.
         for dest_index, destination in enumerate(state.columns):
             if dest_index == source_index or not destination:
                 continue
@@ -185,9 +185,9 @@ def legal_moves(
                 if can_stack(column[-count], dest_top):
                     moves.append(Move("column", source_index, "column", dest_index, count))
 
-        # Colonnes vides : toutes les longueurs jusqu'à la capacité sont
-        # acceptées. On évite le simple transfert d'une colonne entière vers
-        # une autre colonne vide (état équivalent).
+        # Empty columns: all lengths up to the capacity are accepted. Avoid
+        # simply transferring a whole column to another empty column
+        # (equivalent state).
         for dest_index in empty_column_destinations:
             if dest_index == source_index:
                 continue
@@ -198,7 +198,7 @@ def legal_moves(
             for count in range(1, max_move + 1):
                 moves.append(Move("column", source_index, "column", dest_index, count))
 
-    # --- Depuis les cellules libres -----------------------------------
+    # --- From the free cells ------------------------------------------
     for cell_index, card in enumerate(state.freecells):
         if card is None:
             continue
@@ -214,7 +214,7 @@ def legal_moves(
 
 
 def legal_destinations(state: State, source: SourceKind, source_index: int, count: int = 1) -> list[Move]:
-    """Liste les destinations légales pour une carte ou une séquence donnée."""
+    """List legal destinations for a given card or sequence."""
     return [
         move
         for move in legal_moves(state)
@@ -226,52 +226,52 @@ def legal_destinations(state: State, source: SourceKind, source_index: int, coun
 # Application / validation
 # ----------------------------------------------------------------------
 def apply_move(state: State, move: Move) -> State:
-    """Applique un coup et renvoie le nouvel état.
+    """Apply a move and return the new state.
 
     Raises:
-        IllegalMove: si le coup enfreint une règle.
+        IllegalMove: if the move breaks a rule.
     """
     count = move.count
     if count < 1:
-        raise IllegalMove("Le nombre de cartes déplacées est invalide.")
+        raise IllegalMove("Invalid number of moved cards.")
     if move.source == "column":
         if not 0 <= move.source_index < len(state.columns):
-            raise IllegalMove("Colonne source invalide.")
+            raise IllegalMove("Invalid source column.")
         source_column = state.columns[move.source_index]
         if not source_column:
-            raise IllegalMove("La colonne source est vide.")
+            raise IllegalMove("The source column is empty.")
         if count > len(source_column):
-            raise IllegalMove("Pas assez de cartes dans la colonne source.")
+            raise IllegalMove("Not enough cards in the source column.")
         cards = source_column[-count:]
         if len(cards) > 1 and not is_valid_sequence(cards):
-            raise IllegalMove("Les cartes ne forment pas une séquence déplaçable.")
+            raise IllegalMove("The cards do not form a movable sequence.")
         remaining = source_column[:-count]
     elif move.source == "freecell":
         if count != 1:
-            raise IllegalMove("Une cellule libre ne contient qu'une carte.")
+            raise IllegalMove("A free cell holds only one card.")
         if not 0 <= move.source_index < len(state.freecells):
-            raise IllegalMove("Cellule libre source invalide.")
+            raise IllegalMove("Invalid source free cell.")
         card = state.freecells[move.source_index]
         if card is None:
-            raise IllegalMove("La cellule libre source est vide.")
+            raise IllegalMove("The source free cell is empty.")
         cards = (card,)
         remaining = ()
     else:
-        raise IllegalMove("Source inconnue.")
+        raise IllegalMove("Unknown source.")
 
     moved_card = cards[0]
     columns = list(state.columns)
 
     if move.dest == "foundation":
         if count != 1:
-            raise IllegalMove("Une seule carte peut monter en fondation.")
+            raise IllegalMove("Only one card can move to the foundation.")
         if move.dest_index not in (0, 1, 2, 3):
-            raise IllegalMove("Fondation inconnue.")
+            raise IllegalMove("Unknown foundation.")
         if moved_card.suit != move.dest_index:
-            raise IllegalMove("La carte ne correspond pas à cette fondation.")
+            raise IllegalMove("The card does not match this foundation.")
         if not foundation_accepts(state, moved_card):
             raise IllegalMove(
-                f"La fondation attend {_expected_foundation_card(state, move.dest_index)}."
+                f"The foundation expects {_expected_foundation_card(state, move.dest_index)}."
             )
         foundations = list(state.foundations)
         foundations[move.dest_index] += 1
@@ -288,11 +288,11 @@ def apply_move(state: State, move: Move) -> State:
 
     if move.dest == "freecell":
         if count != 1:
-            raise IllegalMove("Une cellule libre ne peut recevoir qu'une carte.")
+            raise IllegalMove("A free cell can only receive one card.")
         if not 0 <= move.dest_index < len(state.freecells):
-            raise IllegalMove("Cellule libre de destination invalide.")
+            raise IllegalMove("Invalid destination free cell.")
         if state.freecells[move.dest_index] is not None:
-            raise IllegalMove("La cellule libre de destination est occupée.")
+            raise IllegalMove("The destination free cell is occupied.")
         freecells = list(state.freecells)
         freecells[move.dest_index] = moved_card
         if move.source == "column":
@@ -307,18 +307,18 @@ def apply_move(state: State, move: Move) -> State:
 
     if move.dest == "column":
         if not 0 <= move.dest_index < len(state.columns):
-            raise IllegalMove("Colonne de destination invalide.")
+            raise IllegalMove("Invalid destination column.")
         if move.dest_index == move.source_index and move.source == "column":
-            raise IllegalMove("La source et la destination sont identiques.")
+            raise IllegalMove("The source and destination are the same.")
         destination = state.columns[move.dest_index]
         is_empty = not destination
         if not is_empty:
             if not can_stack(moved_card, destination[-1]):
-                raise IllegalMove("Cette carte ne peut pas aller sur la colonne visée.")
+                raise IllegalMove("This card cannot go onto the target column.")
         capacity = state.supermove_capacity(destination_is_empty=is_empty)
         if count > capacity:
             raise IllegalMove(
-                f"Vous ne pouvez déplacer que {capacity} carte(s) à la fois ici."
+                f"You can only move {capacity} card(s) at a time here."
             )
         columns[move.dest_index] = destination + cards
         if move.source == "column":
@@ -334,7 +334,7 @@ def apply_move(state: State, move: Move) -> State:
             foundations=state.foundations,
         )
 
-    raise IllegalMove("Destination inconnue.")
+    raise IllegalMove("Unknown destination.")
 
 
 def _expected_foundation_card(state: State, suit: int) -> str:
@@ -344,16 +344,16 @@ def _expected_foundation_card(state: State, suit: int) -> str:
 
 
 def auto_play_safe(state: State, *, limit: int = 52) -> tuple[State, list[Move]]:
-    """Monte automatiquement les cartes dont la montée est sans risque.
+    """Automatically move cards whose foundation move is safe.
 
     Returns:
-        (nouvel état, liste des coups de fondation effectués)
+        (new state, list of foundation moves performed)
     """
     moves: list[Move] = []
     current = state
     for _ in range(limit):
         candidate: Move | None = None
-        # Les cartes basses d'abord, pour un journal lisible.
+        # Low cards first, for a readable journal.
         candidates: list[tuple[int, Move]] = []
         for column_index, column in enumerate(current.columns):
             if column and safe_for_foundation(current, column[-1]):
@@ -372,10 +372,10 @@ def auto_play_safe(state: State, *, limit: int = 52) -> tuple[State, list[Move]]
 
 
 def play_move(state: State, move: Move, *, auto_play: bool = True) -> tuple[State, list[Move]]:
-    """Applique un coup puis, si demandé, l'auto-play sécuritaire.
+    """Apply a move, then optionally safe auto-play.
 
     Returns:
-        (nouvel état, coups automatiques effectués)
+        (new state, automatic moves performed)
     """
     new_state = apply_move(state, move)
     if auto_play:
@@ -384,12 +384,11 @@ def play_move(state: State, move: Move, *, auto_play: bool = True) -> tuple[Stat
 
 
 def decompose_supermove(state: State, move: Move) -> list[Move]:
-    """Décompose un supermove en coups unitaires réels (animation, historique).
+    """Split a supermove into real unit moves (animation, history).
 
-    Un supermove n'est pas une suite de coups sur la même colonne : la carte
-    du bas est bloquée par celles du dessus. On utilise donc les cellules
-    libres puis les colonnes vides comme parking temporaire, exactement comme
-    le joueur le ferait à la main.
+    A supermove is not a series of moves on the same column: the bottom card
+    is blocked by the ones above it. Free cells and then empty columns are
+    therefore used as temporary parking, exactly as a player would do by hand.
     """
     if move.count == 1:
         return [move]
@@ -406,7 +405,7 @@ def decompose_supermove(state: State, move: Move) -> list[Move]:
     result: list[Move] = []
     parked: list[tuple[Card, str, int]] = []
     try:
-        # 1. Garer les cartes du dessus, de la plus haute vers la plus basse.
+        # 1. Park the top cards, from highest to lowest.
         for _ in range(move.count - 1):
             source = current.columns[move.source_index]
             top = source[-1]
@@ -422,21 +421,21 @@ def decompose_supermove(state: State, move: Move) -> list[Move]:
                     and not (move.dest == "column" and index == move.dest_index)
                 ]
                 if not empty_columns:
-                    # Décomposition impossible avec ce jeu de ressources :
-                    # on renvoie le supermove atomique, que l'interface sait
-                    # animer en bloc.
+                    # Decomposition impossible with this set of resources:
+                    # return the atomic supermove, which the interface knows
+                    # how to animate as a block.
                     return [move]
                 unit = Move("column", move.source_index, "column", empty_columns[0], 1)
                 parked.append((top, "column", empty_columns[0]))
             current = apply_move(current, unit)
             result.append(unit)
 
-        # 2. Déplacer la carte de base vers la destination.
+        # 2. Move the bottom card to the destination.
         base_move = Move("column", move.source_index, move.dest, move.dest_index, 1)
         current = apply_move(current, base_move)
         result.append(base_move)
 
-        # 3. Remettre les cartes garées, dans l'ordre inverse du parking.
+        # 3. Put the parked cards back, in reverse parking order.
         for _card, location, index in reversed(parked):
             if location == "freecell":
                 unit = Move("freecell", index, move.dest, move.dest_index, 1)
@@ -450,7 +449,7 @@ def decompose_supermove(state: State, move: Move) -> list[Move]:
 
 
 def describe_move(state: State, move: Move) -> dict[str, object]:
-    """Description JSON d'un coup, avec les cartes déplacées."""
+    """JSON description of a move, including the moved cards."""
     cards: list[Card] = []
     if move.source == "column":
         column = state.columns[move.source_index]
@@ -466,28 +465,28 @@ def describe_move(state: State, move: Move) -> dict[str, object]:
 
 
 def move_label(state: State, move: Move) -> str:
-    """Libellé français court d'un coup."""
+    """Short display label for a move."""
     card = None
     if move.source == "column" and state.columns[move.source_index]:
         card = state.columns[move.source_index][-move.count]
     elif move.source == "freecell":
         card = state.freecells[move.source_index]
-    card_text = card.label_fr if card else "carte"
+    card_text = card.label if card else "card"
 
     if move.dest == "foundation":
-        return f"{card_text} en fondation"
+        return f"{card_text} to the foundation"
     if move.dest == "freecell":
-        return f"{card_text} en cellule libre"
+        return f"{card_text} to a free cell"
     if move.dest == "column":
-        prefix = f"{move.count} cartes" if move.count > 1 else card_text
+        prefix = f"{move.count} cards" if move.count > 1 else card_text
         if not state.columns[move.dest_index]:
-            return f"{prefix} vers la colonne {move.dest_index + 1} (vide)"
-        return f"{prefix} sur {state.columns[move.dest_index][-1].label_fr}"
-    return "Coup"
+            return f"{prefix} to column {move.dest_index + 1} (empty)"
+        return f"{prefix} onto {state.columns[move.dest_index][-1].label}"
+    return "Move"
 
 
 def is_reverse(previous: Move, current: Move) -> bool:
-    """Vrai si ``current`` annule immédiatement ``previous``."""
+    """True if ``current`` immediately undoes ``previous``."""
     if previous.source == "column" and previous.dest == "column":
         return (
             current.source == "column"
@@ -514,7 +513,7 @@ def is_reverse(previous: Move, current: Move) -> bool:
 
 
 def king_on_empty_column(state: State) -> bool:
-    """Vrai si au moins un roi occupe le fond d'une colonne non vide."""
+    """True if at least one king sits at the bottom of a non-empty column."""
     for column in state.columns:
         if column and column[0].rank == KING and len(column) == 1:
             return True

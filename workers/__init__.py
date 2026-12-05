@@ -1,1 +1,1 @@
-"""Travailleurs de fond (réservoir de donnes)."""
+"""Background workers (deal pool)."""

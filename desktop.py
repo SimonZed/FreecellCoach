@@ -1,9 +1,8 @@
-"""Mode bureau de FreeCell Coach.
+"""Desktop mode for FreeCell Coach.
 
-Le serveur Flask tourne dans un thread sur ``127.0.0.1`` et un port libre ;
-la fenêtre native est fournie par pywebview. Ce module reste importable sans
-pywebview : les tests peuvent manipuler le serveur et les chemins sans ouvrir
-de fenêtre.
+The Flask server runs in a thread on ``127.0.0.1`` and a free port; the native
+window is provided by pywebview. This module remains importable without
+pywebview: tests can exercise the server and paths without opening a window.
 """
 
 from __future__ import annotations
@@ -44,11 +43,11 @@ logger = logging.getLogger("freecell_coach.desktop")
 
 @dataclass(frozen=True)
 class RuntimePaths:
-    """Chemins utilisés par le mode bureau.
+    """Paths used by desktop mode.
 
-    ``data_dir`` est le dossier utilisateur complet (``%APPDATA%\\FreeCellCoach``
-    sur Windows). La base et les journaux y sont écrits ; les ressources
-    statiques restent dans le paquet de l'application.
+    ``data_dir`` is the complete user folder (``%APPDATA%\\FreeCellCoach`` on
+    Windows). The database and logs are written there; static resources stay
+    in the application package.
     """
 
     data_dir: Path
@@ -60,17 +59,17 @@ class RuntimePaths:
 
 
 def resource_root() -> Path:
-    """Racine des ressources, y compris dans un exécutable PyInstaller."""
+    """Resource root, including inside a PyInstaller executable."""
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
     return Path(__file__).resolve().parent
 
 
 def default_appdata_root() -> Path:
-    """Dossier utilisateur de l'application.
+    """Application user folder.
 
-    Windows : ``%APPDATA%\\FreeCellCoach``. Les autres systèmes utilisent
-    ``XDG_DATA_HOME/FreeCellCoach`` ou ``~/.local/share/FreeCellCoach``.
+    Windows: ``%APPDATA%\\FreeCellCoach``. Other systems use
+    ``XDG_DATA_HOME/FreeCellCoach`` or ``~/.local/share/FreeCellCoach``.
     """
     if os.name == "nt":
         base = os.environ.get("APPDATA")
@@ -82,7 +81,7 @@ def default_appdata_root() -> Path:
 
 
 def runtime_paths(data_root: Path | str | None = None) -> RuntimePaths:
-    """Calcule les chemins du mode bureau sans créer de dossier."""
+    """Compute desktop mode paths without creating directories."""
     root = Path(data_root).expanduser().resolve() if data_root else default_appdata_root()
     icon = resource_root() / "assets" / "freecell_coach.ico"
     return RuntimePaths(
@@ -96,10 +95,10 @@ def runtime_paths(data_root: Path | str | None = None) -> RuntimePaths:
 
 
 def ensure_seed_database(seed: Path | str, target: Path | str) -> bool:
-    """Copie la base seed vers le dossier utilisateur si elle est absente.
+    """Copy the seed database to the user folder if it is missing.
 
-    Une base existante, même vide, est laissée intacte : l'utilisateur peut
-    avoir commencé une progression. Retourne ``True`` si une copie a eu lieu.
+    An existing database, even empty, is left untouched: the user may have
+    started progressing. Returns ``True`` if a copy took place.
     """
     seed_path = Path(seed)
     target_path = Path(target)
@@ -108,7 +107,7 @@ def ensure_seed_database(seed: Path | str, target: Path | str) -> bool:
     if seed_path.resolve() == target_path.resolve():
         return False
     if not seed_path.is_file():
-        logger.warning("Base seed introuvable : %s", seed_path)
+        logger.warning("Seed database not found: %s", seed_path)
         return False
     target_path.parent.mkdir(parents=True, exist_ok=True)
     temporary = target_path.with_name(target_path.name + ".tmp")
@@ -118,16 +117,16 @@ def ensure_seed_database(seed: Path | str, target: Path | str) -> bool:
     finally:
         if temporary.exists():
             temporary.unlink(missing_ok=True)
-    logger.info("Base seed copiée vers %s", target_path)
+    logger.info("Seed database copied to %s", target_path)
     return True
 
 
 def prepare_runtime(data_root: Path | str | None = None) -> RuntimePaths:
-    """Prépare les dossiers utilisateur et exporte les variables de config.
+    """Prepare user folders and export configuration variables.
 
-    Cette fonction doit être appelée avant l'import de :mod:`config` : le
-    module lit ``FREECELL_DATA_DIR``, ``FREECELL_DB_PATH`` et
-    ``FREECELL_LOG_PATH`` à son chargement.
+    This function must be called before importing :mod:`config`: the module
+    reads ``FREECELL_DATA_DIR``, ``FREECELL_DB_PATH`` and
+    ``FREECELL_LOG_PATH`` when it loads.
     """
     paths = runtime_paths(data_root)
     paths.data_dir.mkdir(parents=True, exist_ok=True)
@@ -141,7 +140,7 @@ def prepare_runtime(data_root: Path | str | None = None) -> RuntimePaths:
 
 
 def _load_create_app() -> Callable[..., Any]:
-    """Importe la fabrique Flask sans déclencher l'application globale."""
+    """Import the Flask factory without triggering the global application."""
     os.environ["FREECELL_SKIP_GLOBAL_APP"] = "1"
     from app import create_app
 
@@ -149,15 +148,15 @@ def _load_create_app() -> Callable[..., Any]:
 
 
 class FlaskServerThread:
-    """Serveur Werkzeug lié à ``127.0.0.1`` dans un thread démon.
+    """Werkzeug server bound to ``127.0.0.1`` in a daemon thread.
 
-    ``port=0`` laisse le système choisir un port libre. Le port réellement
-    attribué est disponible via :attr:`port` après construction.
+    ``port=0`` lets the system choose a free port. The actual assigned port is
+    available through :attr:`port` after construction.
     """
 
     def __init__(self, application: Any, *, host: str = "127.0.0.1", port: int = 0) -> None:
         if host != "127.0.0.1":
-            raise ValueError("Le mode bureau écoute uniquement sur 127.0.0.1.")
+            raise ValueError("Desktop mode only listens on 127.0.0.1.")
         from werkzeug.serving import make_server
 
         self.application = application
@@ -190,7 +189,7 @@ class FlaskServerThread:
             daemon=True,
         )
         self._thread.start()
-        logger.info("Serveur Flask démarré sur %s", self.base_url)
+        logger.info("Flask server started on %s", self.base_url)
 
     def stop(self) -> None:
         if self._stopped:
@@ -201,7 +200,7 @@ class FlaskServerThread:
             self._thread.join(timeout=5)
         self._server.server_close()
         self._thread = None
-        logger.info("Serveur Flask arrêté.")
+        logger.info("Flask server stopped.")
 
     def wait(self, timeout: float | None = None) -> None:
         if self._thread is not None:
@@ -209,24 +208,24 @@ class FlaskServerThread:
 
 
 def shutdown_application(application: Any) -> None:
-    """Arrête le service de jeu et le travailleur de fond, sans lever."""
+    """Stop the game service and background worker without raising."""
     service = application.extensions.get("freecell_service")
     if service is not None:
         try:
             service.shutdown()
-        except Exception:  # pragma: no cover - arrêt best-effort
-            logger.exception("Erreur à l'arrêt du service")
+        except Exception:  # pragma: no cover - best-effort shutdown
+            logger.exception("Error while stopping the service")
     pool = application.extensions.get("freecell_pool")
     if pool is not None:
         try:
             pool.stop()
-        except Exception:  # pragma: no cover - arrêt best-effort
-            logger.exception("Erreur à l'arrêt du travailleur de donnes")
+        except Exception:  # pragma: no cover - best-effort shutdown
+            logger.exception("Error while stopping the deal worker")
 
 
 @dataclass
 class DesktopRuntime:
-    """Application Flask + serveur en thread + chemins utilisateur."""
+    """Flask application plus threaded server and user paths."""
 
     application: Any
     server: FlaskServerThread
@@ -274,9 +273,9 @@ class DesktopRuntime:
 
 
 def webview2_available() -> bool:
-    """Détecte le runtime WebView2 sur Windows.
+    """Detect the WebView2 runtime on Windows.
 
-    Sur les autres systèmes, pywebview utilise GTK/Qt/CEF : on ne bloque pas.
+    On other systems, pywebview uses GTK/Qt/CEF: do not block.
     """
     if os.name != "nt":
         return True
@@ -295,8 +294,8 @@ def webview2_available() -> bool:
                         continue
                     if version and str(version) != "0":
                         return True
-    except Exception:  # pragma: no cover - registre indisponible
-        logger.exception("Lecture du registre WebView2 impossible")
+    except Exception:  # pragma: no cover - registry unavailable
+        logger.exception("Could not read the WebView2 registry")
 
     candidates = []
     for variable in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
@@ -310,13 +309,13 @@ def webview2_available() -> bool:
 
 def webview2_missing_message() -> str:
     return (
-        "Microsoft Edge WebView2 est nécessaire pour afficher FreeCell Coach "
-        "dans une fenêtre.\n\n"
-        "Téléchargez le runtime gratuitement :\n"
+        "Microsoft Edge WebView2 is required to display FreeCell Coach "
+        "in a window.\n\n"
+        "Download the runtime for free:\n"
         f"{WEBVIEW2_DOWNLOAD_URL}\n\n"
-        "L'application va s'ouvrir dans votre navigateur par défaut. "
-        "Après l'installation de WebView2, relancez FreeCell Coach pour "
-        "retrouver la fenêtre native."
+        "The application will open in your default browser. "
+        "After installing WebView2, restart FreeCell Coach to get the "
+        "native window back."
     )
 
 
@@ -333,7 +332,7 @@ def _windows_message_box(message: str, flags: int) -> int:
 
 
 def show_webview2_missing_message() -> None:
-    """Affiche un message clair, avec le lien Microsoft, puis continue."""
+    """Show a clear message with the Microsoft link, then continue."""
     message = webview2_missing_message()
     if os.name == "nt":
         try:
@@ -344,13 +343,13 @@ def show_webview2_missing_message() -> None:
             if result == _IDYES:
                 webbrowser.open(WEBVIEW2_DOWNLOAD_URL)
             return
-        except Exception:  # pragma: no cover - repli console
-            logger.exception("Message WebView2 impossible")
+        except Exception:  # pragma: no cover - console fallback
+            logger.exception("Could not show the WebView2 message")
     print(message)
 
 
 def activate_existing_window(title: str = WINDOW_TITLE, timeout: float = 3.0) -> bool:
-    """Restaure et met au premier plan la fenêtre déjà ouverte (Windows)."""
+    """Restore and bring the existing window to the foreground (Windows)."""
     if os.name != "nt":
         return False
     try:
@@ -396,13 +395,13 @@ def activate_existing_window(title: str = WINDOW_TITLE, timeout: float = 3.0) ->
             if time.monotonic() >= deadline:
                 return False
             time.sleep(0.15)
-    except Exception:  # pragma: no cover - API Windows indisponible
-        logger.exception("Activation de la fenêtre existante impossible")
+    except Exception:  # pragma: no cover - Windows API unavailable
+        logger.exception("Could not activate the existing window")
         return False
 
 
 class SingleInstance:
-    """Verrou mono-instance : mutex nommé Windows, verrou de fichier ailleurs."""
+    """Single-instance lock: named Windows mutex, file lock elsewhere."""
 
     def __init__(self, name: str = MUTEX_NAME, *, lock_path: Path | str | None = None) -> None:
         self.name = name
@@ -463,7 +462,7 @@ class SingleInstance:
 
 
 def open_window(runtime: DesktopRuntime) -> int:
-    """Ouvre la fenêtre pywebview et bloque jusqu'à sa fermeture."""
+    """Open the pywebview window and block until it closes."""
     import webview
 
     window = webview.create_window(
@@ -480,8 +479,8 @@ def open_window(runtime: DesktopRuntime) -> int:
     def on_loaded() -> None:
         try:
             window.set_title(WINDOW_TITLE)
-        except Exception:  # pragma: no cover - dépend du moteur graphique
-            logger.exception("Titre de fenêtre non modifiable")
+        except Exception:  # pragma: no cover - depends on the graphics engine
+            logger.exception("Window title cannot be changed")
 
     def on_closed() -> None:
         runtime.stop()
@@ -498,15 +497,15 @@ def open_window(runtime: DesktopRuntime) -> int:
 
 
 def _run_browser_control_window(url: str) -> None:
-    """Petite fenêtre de contrôle quand WebView2 est absent.
+    """Small control window when WebView2 is missing.
 
-    Elle permet de rouvrir l'onglet et surtout de quitter proprement le
-    serveur, y compris depuis l'exécutable sans console.
+    It lets the user reopen the tab and, above all, shut down the server
+    cleanly, including from the console-less executable.
     """
     import tkinter as tk
 
     root = tk.Tk()
-    root.title(f"{WINDOW_TITLE} — navigateur")
+    root.title(f"{WINDOW_TITLE} — browser")
     root.geometry("480x190")
     root.resizable(False, False)
     root.protocol("WM_DELETE_WINDOW", root.destroy)
@@ -514,8 +513,8 @@ def _run_browser_control_window(url: str) -> None:
     message = tk.Label(
         root,
         text=(
-            "FreeCell Coach est ouvert dans votre navigateur par défaut.\n"
-            "Fermez cette fenêtre pour arrêter le serveur local."
+            "FreeCell Coach is open in your default browser.\n"
+            "Close this window to stop the local server."
         ),
         justify="left",
         anchor="w",
@@ -525,23 +524,23 @@ def _run_browser_control_window(url: str) -> None:
 
     buttons = tk.Frame(root)
     buttons.pack(fill="x", padx=16, pady=8)
-    tk.Button(buttons, text="Ouvrir dans le navigateur", command=lambda: webbrowser.open(url)).pack(
+    tk.Button(buttons, text="Open in browser", command=lambda: webbrowser.open(url)).pack(
         side="left"
     )
-    tk.Button(buttons, text="Quitter", command=root.destroy).pack(side="right")
+    tk.Button(buttons, text="Quit", command=root.destroy).pack(side="right")
     root.mainloop()
 
 
 def run_browser_fallback(runtime: DesktopRuntime, *, open_browser: bool = True) -> int:
-    """Ouvre l'application dans le navigateur et maintient le serveur actif."""
+    """Open the application in the browser and keep the server running."""
     if open_browser:
         webbrowser.open(runtime.url)
-    logger.info("Mode navigateur : %s", runtime.url)
+    logger.info("Browser mode: %s", runtime.url)
     try:
         try:
             _run_browser_control_window(runtime.url)
-        except Exception:  # pragma: no cover - Tkinter indisponible
-            logger.exception("Fenêtre de contrôle navigateur indisponible")
+        except Exception:  # pragma: no cover - Tkinter unavailable
+            logger.exception("Browser control window unavailable")
             while runtime.server.is_running:
                 time.sleep(0.5)
     except KeyboardInterrupt:
@@ -552,8 +551,8 @@ def run_browser_fallback(runtime: DesktopRuntime, *, open_browser: bool = True) 
 
 
 def _show_startup_error(error: Exception) -> None:
-    message = f"Impossible de démarrer FreeCell Coach :\n\n{error}"
-    logger.exception("Échec du démarrage : %s", error)
+    message = f"Could not start FreeCell Coach:\n\n{error}"
+    logger.exception("Startup failed: %s", error)
     if os.name == "nt":
         try:
             _windows_message_box(message, 0x10)  # MB_ICONERROR
@@ -564,23 +563,23 @@ def _show_startup_error(error: Exception) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="FreeCell Coach en fenêtre native.")
+    parser = argparse.ArgumentParser(description="FreeCell Coach in a native window.")
     parser.add_argument(
         "--browser",
         action="store_true",
-        help="Ouvrir directement dans le navigateur par défaut.",
+        help="Open directly in the default browser.",
     )
     parser.add_argument(
         "--data-dir",
         default=None,
-        help="Dossier de données (défaut : %%APPDATA%%\\FreeCellCoach).",
+        help="Data folder (default: %%APPDATA%%\\FreeCellCoach).",
     )
     args = parser.parse_args(argv)
 
     instance = SingleInstance()
     if not instance.acquire():
         if not activate_existing_window():
-            logger.info("Une autre instance est déjà ouverte.")
+            logger.info("Another instance is already running.")
         return 0
 
     runtime: DesktopRuntime | None = None
@@ -594,7 +593,7 @@ def main(argv: list[str] | None = None) -> int:
         return open_window(runtime)
     except KeyboardInterrupt:
         return 0
-    except Exception as exc:  # pragma: no cover - dépend de l'environnement graphique
+    except Exception as exc:  # pragma: no cover - depends on the graphical environment
         _show_startup_error(exc)
         return 1
     finally:

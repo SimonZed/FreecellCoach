@@ -1,31 +1,31 @@
-"""Calibration de la difficulté sur un échantillon de donnes.
+"""Difficulty calibration on a sample of deals.
 
-Rôle
-----
-Calculer le score de difficulté de chaque donne, proposer des seuils par
-mi-points et écrire les données de calibration.
-
-Entrées
+Purpose
 -------
-Plage de donnes Microsoft (``--start``/``--count``) ou graines aléatoires
-(``--random-seeds``). Le solveur est requis.
+Compute each deal's difficulty score, propose midpoint thresholds and write
+the calibration data.
 
-Sorties
+Inputs
+------
+Microsoft deal range (``--start``/``--count``) or random seeds
+(``--random-seeds``). The solver is required.
+
+Outputs
 -------
-Par défaut ``data/calibration_1000.json`` et son CSV voisin. Ce fichier reste
-dans ``data/`` car il est utilisé par le calcul de difficulté du jeu.
+By default ``data/calibration_1000.json`` and its neighboring CSV. This file
+stays in ``data/`` because it is used by the game's difficulty calculation.
 
 Usage
 -----
     python tools/calibrate_difficulty.py --count 1000 --jobs 4 \
         --output data/calibration_1000.json
 
-Le script peut durer plusieurs minutes : chaque donne est résolue avec
-4 cellules, puis testée avec 0, 1, 2 et 3 cellules.
+The script can take several minutes: every deal is solved with 4 cells, then
+tested with 0, 1, 2 and 3 cells.
 
-La calibration vise une répartition exacte 20 / 25 / 25 / 20 / 10 % :
-chaque seuil est le mi-point entre les deux scores encadrant les rangs
-cumulés 200, 450, 700 et 900.
+Calibration targets an exact 20 / 25 / 25 / 20 / 10 % distribution: each
+threshold is the midpoint between the two scores surrounding cumulative ranks
+200, 450, 700 and 900.
 """
 
 from __future__ import annotations
@@ -100,12 +100,12 @@ def _assess_one(args: tuple[int, bool, float, float]) -> dict:
 def _thresholds_at_targets(
     values: list[float], distribution: tuple[int, ...] = TARGET_DISTRIBUTION
 ) -> tuple[float, float, float, float]:
-    """Seuils par mi-points pour obtenir exactement la répartition visée.
+    """Midpoint thresholds to obtain exactly the target distribution.
 
-    Les rangs cumulés sont 200, 450, 700 et 900 donnes sur 1 000. Quand deux
-    scores consécutifs sont égaux, le mi-point vaut ce score ; la répartition
-    exacte n'est alors pas garantie, ce qui est signalé par la distribution
-    observée dans le fichier de sortie.
+    Cumulative ranks are 200, 450, 700 and 900 deals out of 1,000. When two
+    consecutive scores are equal, the midpoint equals that score; the exact
+    distribution is then not guaranteed, which is reported by the observed
+    distribution in the output file.
     """
     ordered = sorted(float(value) for value in values)
     if not ordered:
@@ -134,10 +134,10 @@ def _level_from_thresholds(score: float, thresholds: tuple[float, float, float, 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Calibre les niveaux sur un échantillon.")
+    parser = argparse.ArgumentParser(description="Calibrate levels on a sample.")
     parser.add_argument("--count", type=int, default=100)
-    parser.add_argument("--start", type=int, default=1, help="Premier numéro Microsoft.")
-    parser.add_argument("--random-seeds", action="store_true", help="Utiliser des graines aléatoires.")
+    parser.add_argument("--start", type=int, default=1, help="First Microsoft deal number.")
+    parser.add_argument("--random-seeds", action="store_true", help="Use random seeds.")
     parser.add_argument("--time-limit", type=float, default=10.0)
     parser.add_argument("--variant-time", type=float, default=1.6)
     parser.add_argument("--jobs", type=int, default=1)
@@ -167,8 +167,8 @@ def main() -> None:
                 _print_progress(row, completed, args.count)
 
     rows.sort(key=lambda row: row["number"] if row["number"] is not None else 0)
-    # Les seuils se calculent sur les scores non arrondis : arrondir avant de
-    # comparer déplacerait les donnes situées à moins de 0,005 d'un seuil.
+    # Thresholds are computed on unrounded scores: rounding before comparing
+    # would move deals located less than 0.005 from a threshold.
     valid_scores = [
         float(row.get("score_exact", row["score"]))
         for row in rows
@@ -213,22 +213,22 @@ def main() -> None:
         writer.writerows(rows)
 
     print()
-    print("Seuils proposés (score <) :", thresholds)
-    print("Répartition proposée :", dict(sorted(distribution.items())))
-    print("Répartition actuelle :", dict(sorted(Counter(row.get("level_current") for row in rows if row.get("level_current")).items())))
-    print("Durée :", round(time.monotonic() - started, 1), "s")
+    print("Proposed thresholds (score <):", thresholds)
+    print("Proposed distribution:", dict(sorted(distribution.items())))
+    print("Current distribution:", dict(sorted(Counter(row.get("level_current") for row in rows if row.get("level_current")).items())))
+    print("Duration:", round(time.monotonic() - started, 1), "s")
     if valid_scores:
-        print("Score moyen :", round(statistics.mean(valid_scores), 2))
-    print("Écrit :", output.resolve(), "et", csv_path.resolve())
+        print("Mean score:", round(statistics.mean(valid_scores), 2))
+    print("Wrote:", output.resolve(), "and", csv_path.resolve())
 
 
 def _print_progress(row: dict, index: int, total: int) -> None:
     if row.get("score") is None:
-        print(f"[{index}/{total}] {row.get('deal')} -> ERREUR : {row.get('message')}", flush=True)
+        print(f"[{index}/{total}] {row.get('deal')} -> ERROR: {row.get('message')}", flush=True)
     else:
         print(
             f"[{index}/{total}] {row['deal']} -> score {row['score']:.1f}, "
-            f"min {row['min_freecells']} cellules, niveau actuel {row['level_current']}",
+            f"min {row['min_freecells']} cells, current level {row['level_current']}",
             flush=True,
         )
 

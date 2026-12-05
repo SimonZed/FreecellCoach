@@ -1,15 +1,15 @@
-"""Détection d'erreurs et du point de non-retour.
+"""Mistake detection and point-of-no-return detection.
 
-Les alertes sont volontairement graduées : un simple avertissement ne doit
-pas casser le plaisir de jouer. Le seul message bloquant est celui du
-point de non-retour, lorsqu'il est **prouvé** par le solveur.
+Alerts are deliberately graded: a simple warning should not spoil the fun of
+playing. The only blocking message is the point of no return, when it is
+**proven** by the solver.
 """
 
 from __future__ import annotations
 
 from typing import Any, Literal
 
-from coach.texts_fr import t
+from coach.texts import t
 from engine.cards import Card
 from engine.rules import Move, can_stack, is_reverse, safe_for_foundation
 from engine.state import State
@@ -19,21 +19,21 @@ SolvabilityVerdict = Literal["solvable", "unsolvable_proven", "unknown_timeout"]
 
 
 def solvability_verdict(result: SolveResult) -> SolvabilityVerdict:
-    """Expose le verdict public en trois états.
+    """Expose the public verdict as three states.
 
-    Cette fonction est le point d'entrée unique pour les alertes : seul
-    ``unsolvable_proven`` autorise le message « point de non-retour ».
+    This function is the single entry point for alerts: only
+    ``unsolvable_proven`` allows the "point of no return" message.
     """
     return result.verdict
 
 
 def same_move(state: State, first: Move, second: Move) -> bool:
-    """Compare deux coups, en tenant compte des cellules libres interchangeables.
+    """Compare two moves, accounting for interchangeable free cells.
 
-    Les indices de cellules vides n'ont pas de signification : deux cartes
-    placées dans deux cellules vides différentes représentent le même coup.
-    Pour une carte déjà en cellule, on compare son identité plutôt que son
-    indice, qui peut avoir été compacté par le solveur.
+    Empty-cell indices are meaningless: two cards placed in different empty
+    cells represent the same move. For a card already in a cell, compare its
+    identity rather than its index, which may have been compacted by the
+    solver.
     """
     if first.source != second.source or first.dest != second.dest or first.count != second.count:
         return False
@@ -57,12 +57,12 @@ def detect_mistakes(
     expected_move: Move | None = None,
     no_net: bool = False,
 ) -> list[dict[str, Any]]:
-    """Analyse un coup du joueur et renvoie les alertes pédagogiques.
+    """Analyze a player move and return the teaching alerts.
 
-    ``expected_move`` est le premier coup de la solution courante du solveur
-    (celui que propose l'indice complet). S'il est fourni et que le joueur joue
-    exactement ce coup, aucune erreur pédagogique n'est comptée : suivre la
-    solution n'est jamais une faute.
+    ``expected_move`` is the first move of the solver's current solution (the
+    one offered by the full hint). If provided and the player plays exactly
+    that move, no teaching error is counted: following the solution is never a
+    mistake.
     """
     if no_net:
         return []
@@ -125,11 +125,11 @@ def detect_mistakes(
 
 
 def solvability_alert(result: SolveResult, *, no_net: bool = False) -> dict[str, Any] | None:
-    """Transforme un verdict du solveur en alerte pédagogique.
+    """Turn a solver verdict into a teaching alert.
 
-    Seul ``unsolvable_proven`` déclenche le bandeau bloquant « point de
-    non-retour ». Un délai dépassé reste une ``Analyse incertaine`` discrète :
-    c'est une information, pas une condamnation.
+    Only ``unsolvable_proven`` triggers the blocking "point of no return"
+    banner. A timeout remains a discreet "Uncertain analysis": it is
+    information, not a conviction.
     """
     if no_net:
         return None
@@ -176,7 +176,7 @@ def _exposes_low_card(state: State, move: Move) -> bool:
 
 
 def _freecell_was_avoidable(state: State, move: Move) -> bool:
-    """La carte mise en cellule pouvait-elle aller sur une colonne ?"""
+    """Could the card placed in a cell have gone onto a column instead?"""
     card = _moved_card(state, move)
     if card is None:
         return False
@@ -195,7 +195,7 @@ def detect_point_of_no_return(
     *,
     before_state: State | None = None,
 ) -> dict[str, Any] | None:
-    """Alias sémantique de ``solvability_alert`` pour le service de jeu."""
+    """Semantic alias of ``solvability_alert`` for the game service."""
     alert = solvability_alert(result)
     if alert is None:
         return None

@@ -1,4 +1,4 @@
-"""Tests du générateur de donnes Microsoft et aléatoire."""
+"""Tests for the Microsoft and random deal generators."""
 
 from __future__ import annotations
 

@@ -1,7 +1,7 @@
-"""Parcours d'apprentissage : chargement des leçons et déblocage.
+"""Learning path: lesson loading and unlocking.
 
-Les contenus sont des fichiers JSON indépendants du code, ce qui permet de
-les traduire ou de les enrichir sans toucher au moteur.
+Contents are JSON files independent from the code, so they can be translated
+or expanded without touching the engine.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ def _lesson_files() -> list[Path]:
 
 
 def load_lessons() -> list[dict[str, Any]]:
-    """Charge toutes les leçons, triées par ordre pédagogique."""
+    """Load all lessons, sorted by teaching order."""
     lessons: list[dict[str, Any]] = []
     for path in _lesson_files():
         try:
@@ -42,7 +42,7 @@ def get_lesson(lesson_id: str) -> dict[str, Any] | None:
 
 
 def sync_progress(database: Database) -> dict[str, dict[str, Any]]:
-    """Initialise la progression : leçon 1 disponible, suivantes verrouillées."""
+    """Initialize progress: lesson 1 available, the rest locked."""
     lessons = load_lessons()
     progress = database.get_progress()
     for index, lesson in enumerate(lessons):
@@ -55,7 +55,7 @@ def sync_progress(database: Database) -> dict[str, dict[str, Any]]:
 
 
 def lessons_with_progress(database: Database) -> list[dict[str, Any]]:
-    """Renvoie les leçons enrichies de leur statut et du statut précédent."""
+    """Return lessons enriched with their status and the previous status."""
     lessons = load_lessons()
     progress = database.get_progress()
     if not progress and lessons:
@@ -81,11 +81,11 @@ def lessons_with_progress(database: Database) -> list[dict[str, Any]]:
 
 
 def complete_lesson(lesson_id: str, database: Database) -> dict[str, Any]:
-    """Marque une leçon terminée et débloque la suivante."""
+    """Mark a lesson as completed and unlock the next one."""
     lessons = load_lessons()
     lesson = next((item for item in lessons if item["id"] == lesson_id), None)
     if lesson is None:
-        return {"ok": False, "error": "Leçon introuvable."}
+        return {"ok": False, "error": "Lesson not found."}
     database.set_progress(lesson_id, "completed", increment_attempts=True)
     index = lessons.index(lesson)
     if index + 1 < len(lessons):
@@ -97,10 +97,10 @@ def complete_lesson(lesson_id: str, database: Database) -> dict[str, Any]:
 
 
 def grade_lesson(lesson_id: str, answers: list[int]) -> dict[str, Any]:
-    """Corrige les réponses d'un quiz et indique les erreurs."""
+    """Grade quiz answers and report mistakes."""
     lesson = get_lesson(lesson_id)
     if lesson is None:
-        return {"ok": False, "error": "Leçon introuvable."}
+        return {"ok": False, "error": "Lesson not found."}
     quiz = lesson.get("quiz", [])
     results: list[dict[str, Any]] = []
     correct = 0

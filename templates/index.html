@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="fr" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f3d2e">
-  <title>FreeCell Coach — entraînement au FreeCell</title>
+  <title>FreeCell Coach — FreeCell training</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
   <script>
@@ -19,73 +19,73 @@
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="FreeCell Coach, accueil">
+      <a class="brand" href="/" aria-label="FreeCell Coach, home">
         <span class="brand-mark" aria-hidden="true">♠</span>
         <span class="brand-name"><strong>FreeCell</strong><span>Coach</span></span>
       </a>
       <div class="topbar-deal">
-        <span class="chip chip-deal" id="deal-label">Aucune donne</span>
-        <span class="chip chip-level" id="deal-level">Niv. 1</span>
+        <span class="chip chip-deal" id="deal-label">No deal</span>
+        <span class="chip chip-level" id="deal-level">Lv. 1</span>
       </div>
-      <nav class="topbar-actions" aria-label="Navigation principale">
-        <button class="btn btn-ghost" data-action="stats" data-i18n="ui.stats">Statistiques</button>
-        <button class="btn btn-ghost" data-action="lessons" data-i18n="ui.lessons">Leçons</button>
-        <button class="btn btn-ghost" data-action="settings" data-i18n="ui.settings">Réglages</button>
-        <button class="btn btn-primary" data-action="new-deal" data-i18n="ui.new_deal">Nouvelle donne</button>
+      <nav class="topbar-actions" aria-label="Main navigation">
+        <button class="btn btn-ghost" data-action="stats" data-i18n="ui.stats">Statistics</button>
+        <button class="btn btn-ghost" data-action="lessons" data-i18n="ui.lessons">Lessons</button>
+        <button class="btn btn-ghost" data-action="settings" data-i18n="ui.settings">Settings</button>
+        <button class="btn btn-primary" data-action="new-deal" data-i18n="ui.new_deal">New deal</button>
       </nav>
     </header>
 
     <main class="layout">
-      <section class="board-column" aria-label="Table de jeu">
+      <section class="board-column" aria-label="Game board">
         <div class="board-panel" id="board-panel">
           <div class="table-top">
             <div class="zone">
               <div class="zone-head">
-                <span data-i18n="ui.freecells">Cellules libres</span>
+                <span data-i18n="ui.freecells">Free cells</span>
                 <span class="zone-count" id="freecells-count">4</span>
               </div>
-              <div class="freecells" id="freecells" aria-label="Cellules libres"></div>
+              <div class="freecells" id="freecells" aria-label="Free cells"></div>
             </div>
             <div class="zone zone-foundations">
               <div class="zone-head">
-                <span data-i18n="ui.foundations">Fondations</span>
+                <span data-i18n="ui.foundations">Foundations</span>
                 <span class="zone-count" id="foundations-count">0/52</span>
               </div>
-              <div class="foundations" id="foundations" aria-label="Fondations"></div>
+              <div class="foundations" id="foundations" aria-label="Foundations"></div>
             </div>
           </div>
 
-          <div class="board" id="board" aria-label="Huit colonnes de cartes"></div>
+          <div class="board" id="board" aria-label="Eight card columns"></div>
 
           <div class="board-footer">
             <div class="session-metrics">
-              <div class="metric"><span class="metric-label" data-i18n="ui.moves">Coups</span><strong id="metric-moves">0</strong></div>
-              <div class="metric"><span class="metric-label" data-i18n="ui.time">Temps</span><strong id="metric-time">0:00</strong></div>
-              <div class="metric"><span class="metric-label" data-i18n="ui.hints_used">Indices</span><strong id="metric-hints">0</strong></div>
-              <div class="metric"><span class="metric-label" data-i18n="ui.errors">Erreurs</span><strong id="metric-errors">0</strong></div>
-              <div class="metric metric-check"><span class="metric-label">Vérification</span><strong id="metric-check">—</strong></div>
+              <div class="metric"><span class="metric-label" data-i18n="ui.moves">Moves</span><strong id="metric-moves">0</strong></div>
+              <div class="metric"><span class="metric-label" data-i18n="ui.time">Time</span><strong id="metric-time">0:00</strong></div>
+              <div class="metric"><span class="metric-label" data-i18n="ui.hints_used">Hints</span><strong id="metric-hints">0</strong></div>
+              <div class="metric"><span class="metric-label" data-i18n="ui.errors">Errors</span><strong id="metric-errors">0</strong></div>
+              <div class="metric metric-check"><span class="metric-label">Check</span><strong id="metric-check">—</strong></div>
             </div>
-            <div class="controls" aria-label="Commandes de jeu">
-              <button class="btn btn-icon" id="btn-undo" data-action="undo" title="Annuler (Ctrl+Z)">
-                <span aria-hidden="true">↶</span><span class="btn-text" data-i18n="ui.undo">Annuler</span>
+            <div class="controls" aria-label="Game controls">
+              <button class="btn btn-icon" id="btn-undo" data-action="undo" title="Undo (Ctrl+Z)">
+                <span aria-hidden="true">↶</span><span class="btn-text" data-i18n="ui.undo">Undo</span>
               </button>
-              <button class="btn btn-icon" id="btn-redo" data-action="redo" title="Rétablir (Ctrl+Y)">
-                <span aria-hidden="true">↷</span><span class="btn-text" data-i18n="ui.redo">Rétablir</span>
+              <button class="btn btn-icon" id="btn-redo" data-action="redo" title="Redo (Ctrl+Y)">
+                <span aria-hidden="true">↷</span><span class="btn-text" data-i18n="ui.redo">Redo</span>
               </button>
-              <button class="btn" data-action="hint-medium" title="Indice (H)">
-                <span aria-hidden="true">✦</span><span class="btn-text" data-i18n="ui.hint">Indice</span>
+              <button class="btn" data-action="hint-medium" title="Hint (H)">
+                <span aria-hidden="true">✦</span><span class="btn-text" data-i18n="ui.hint">Hint</span>
               </button>
-              <button class="btn" data-action="restart" title="Recommencer la donne">
-                <span aria-hidden="true">↺</span><span class="btn-text" data-i18n="ui.restart">Recommencer</span>
+              <button class="btn" data-action="restart" title="Restart the deal">
+                <span aria-hidden="true">↺</span><span class="btn-text" data-i18n="ui.restart">Restart</span>
               </button>
-              <button class="btn" data-action="solution" title="Rejouer la solution pas à pas">
+              <button class="btn" data-action="solution" title="Replay the solution step by step">
                 <span aria-hidden="true">▶</span><span class="btn-text" data-i18n="ui.solution">Solution</span>
               </button>
-              <button class="btn btn-ghost" data-action="abandon" title="Abandonner la partie en cours">
-                <span aria-hidden="true">⚑</span><span class="btn-text">Abandonner</span>
+              <button class="btn btn-ghost" data-action="abandon" title="Abandon the current game">
+                <span aria-hidden="true">⚑</span><span class="btn-text">Abandon</span>
               </button>
               <button class="btn btn-primary" data-action="new-deal">
-                <span aria-hidden="true">＋</span><span class="btn-text" data-i18n="ui.new_deal">Nouvelle donne</span>
+                <span aria-hidden="true">＋</span><span class="btn-text" data-i18n="ui.new_deal">New deal</span>
               </button>
             </div>
           </div>
@@ -94,99 +94,99 @@
         <div class="check-banner" id="check-banner" hidden role="alert">
           <div class="check-banner-icon" id="check-banner-icon">!</div>
           <div class="check-banner-body">
-            <strong id="check-banner-title">Point de non-retour</strong>
+            <strong id="check-banner-title">Point of no return</strong>
             <p id="check-banner-text"></p>
           </div>
-          <button class="btn btn-danger" id="btn-last-safe" data-action="last-safe" hidden data-i18n="ui.last_safe">Revenir au dernier coup sûr</button>
-          <button class="btn btn-ghost" data-action="dismiss-check" aria-label="Fermer">✕</button>
+          <button class="btn btn-danger" id="btn-last-safe" data-action="last-safe" hidden data-i18n="ui.last_safe">Back to the last safe move</button>
+          <button class="btn btn-ghost" data-action="dismiss-check" aria-label="Close">✕</button>
         </div>
 
         <div class="demo-bar" id="demo-bar" hidden>
           <div class="demo-info">
-            <span class="demo-kicker" data-i18n="ui.demonstration">Démonstration</span>
-            <strong id="demo-step">Coup 1 / 1</strong>
+            <span class="demo-kicker" data-i18n="ui.demonstration">Walkthrough</span>
+            <strong id="demo-step">Move 1 / 1</strong>
             <span id="demo-text"></span>
           </div>
           <div class="demo-controls">
-            <button class="btn btn-icon" id="demo-prev" title="Coup précédent">←</button>
+            <button class="btn btn-icon" id="demo-prev" title="Previous move">←</button>
             <button class="btn btn-primary" id="demo-play">▶</button>
-            <button class="btn btn-icon" id="demo-next" title="Coup suivant">→</button>
+            <button class="btn btn-icon" id="demo-next" title="Next move">→</button>
             <button class="btn btn-ghost" id="demo-close">✕</button>
           </div>
         </div>
 
-        <section class="panel memo-panel" aria-label="Mémo du joueur">
+        <section class="panel memo-panel" aria-label="Player's memo">
           <div class="section-head">
-            <h2>Mémo du joueur</h2>
-            <span class="section-note">Trois réflexes qui changent tout</span>
+            <h2>Player's memo</h2>
+            <span class="section-note">Three habits that change everything</span>
           </div>
           <div class="memo-grid">
             <div class="memo-item">
               <span class="memo-num">1</span>
-              <div><strong>Libérez les cartes basses</strong><p>Un As dégagé ouvre toute une couleur. Comptez les cartes qui le recouvrent.</p></div>
+              <div><strong>Free the low cards</strong><p>A freed ace opens up a whole suit. Count the cards covering it.</p></div>
             </div>
             <div class="memo-item">
               <span class="memo-num">2</span>
-              <div><strong>Économisez les cellules</strong><p>Une cellule est un prêt, pas un rangement. Cherchez d'abord une colonne.</p></div>
+              <div><strong>Save your free cells</strong><p>A free cell is a loan, not storage. Look for a column first.</p></div>
             </div>
             <div class="memo-item">
               <span class="memo-num">3</span>
-              <div><strong>Videz avant de remplir</strong><p>Une colonne libre vaut plus que deux cellules : elle double vos supermoves.</p></div>
+              <div><strong>Empty before you fill</strong><p>An empty column is worth more than two cells: it doubles your supermoves.</p></div>
             </div>
           </div>
           <div class="shortcut-row">
-            <span><kbd>Ctrl</kbd> + <kbd>Z</kbd> annuler</span>
-            <span><kbd>Ctrl</kbd> + <kbd>Y</kbd> rétablir</span>
-            <span><kbd>H</kbd> indice</span>
-            <span><kbd>N</kbd> nouvelle donne</span>
+            <span><kbd>Ctrl</kbd> + <kbd>Z</kbd> undo</span>
+            <span><kbd>Ctrl</kbd> + <kbd>Y</kbd> redo</span>
+            <span><kbd>H</kbd> hint</span>
+            <span><kbd>N</kbd> new deal</span>
           </div>
         </section>
       </section>
 
-      <aside class="sidebar" aria-label="Panneau du coach">
+      <aside class="sidebar" aria-label="Coach panel">
         <section class="panel deal-summary">
           <div class="deal-summary-top">
             <div>
-              <p class="eyebrow" data-i18n="ui.deal">Donne</p>
-              <h1 id="deal-title">Bienvenue</h1>
-              <p class="deal-subtitle" id="deal-subtitle">Choisissez une donne pour commencer.</p>
+              <p class="eyebrow" data-i18n="ui.deal">Deal</p>
+              <h1 id="deal-title">Welcome</h1>
+              <p class="deal-subtitle" id="deal-subtitle">Choose a deal to start.</p>
             </div>
-            <div class="level-orb" id="level-orb" aria-label="Niveau">
+            <div class="level-orb" id="level-orb" aria-label="Level">
               <span id="level-number">1</span>
-              <small>NIV</small>
+              <small>LVL</small>
             </div>
           </div>
-          <div class="difficulty-row" id="difficulty-row" aria-label="Difficulté">
-            <span class="difficulty-label" id="difficulty-label">Débutant</span>
+          <div class="difficulty-row" id="difficulty-row" aria-label="Difficulty">
+            <span class="difficulty-label" id="difficulty-label">Beginner</span>
             <div class="difficulty-dots" id="difficulty-dots"></div>
             <span class="difficulty-meta" id="difficulty-meta"></span>
           </div>
           <div class="deal-meta">
             <div><span>Solution</span><strong id="deal-solution-length">—</strong></div>
-            <div><span>Cellules min.</span><strong id="deal-min-cells">—</strong></div>
+            <div><span>Min. cells</span><strong id="deal-min-cells">—</strong></div>
             <div><span>Source</span><strong id="deal-source">—</strong></div>
           </div>
         </section>
 
         <section class="panel coach-panel">
-          <div class="tabs" role="tablist" aria-label="Panneau du coach">
+          <div class="tabs" role="tablist" aria-label="Coach panel">
             <button class="tab active" data-tab="coach" role="tab" aria-selected="true">Coach</button>
-            <button class="tab" data-tab="analysis" role="tab" aria-selected="false">Analyse</button>
+            <button class="tab" data-tab="analysis" role="tab" aria-selected="false">Analysis</button>
             <button class="tab" data-tab="journal" role="tab" aria-selected="false">Journal</button>
           </div>
 
           <div class="tab-pane active" id="tab-coach" role="tabpanel">
             <div class="section-head">
-              <h2 data-i18n="plan.title">Plan de jeu</h2>
+              <h2 data-i18n="plan.title">Game plan</h2>
               <span class="section-note" id="plan-summary"></span>
             </div>
             <div class="plan-list" id="plan-list">
-              <p class="empty-note">Le plan apparaîtra ici au début de la donne.</p>
+              <p class="empty-note">The plan will appear here at the start of the deal.</p>
             </div>
 
             <div class="last-move-block" id="last-move-block" hidden>
               <div class="section-head">
-                <h2>Dernier coup</h2>
+                <h2>Last move</h2>
                 <span class="section-note" id="last-move-badge"></span>
               </div>
               <p id="last-move-text"></p>
@@ -195,59 +195,59 @@
 
             <div class="hint-block">
               <div class="section-head">
-                <h2 data-i18n="ui.ask_hint">Demander un indice</h2>
-                <span class="section-note">3 niveaux</span>
+                <h2 data-i18n="ui.ask_hint">Ask for a hint</h2>
+                <span class="section-note">3 levels</span>
               </div>
               <div class="hint-buttons">
-                <button class="btn btn-hint" data-hint="light" data-i18n="ui.hint_light">Léger</button>
-                <button class="btn btn-hint" data-hint="medium" data-i18n="ui.hint_medium">Moyen</button>
-                <button class="btn btn-hint btn-hint-full" data-hint="full" data-i18n="ui.hint_full">Complet</button>
+                <button class="btn btn-hint" data-hint="light" data-i18n="ui.hint_light">Light</button>
+                <button class="btn btn-hint" data-hint="medium" data-i18n="ui.hint_medium">Medium</button>
+                <button class="btn btn-hint btn-hint-full" data-hint="full" data-i18n="ui.hint_full">Full</button>
               </div>
               <div class="hint-output" id="hint-output" aria-live="polite">
-                <p class="empty-note">Un indice ? Le coach vous aide sans jouer à votre place.</p>
+                <p class="empty-note">Need a hint? The coach helps without playing for you.</p>
               </div>
             </div>
 
             <div class="coach-check" id="coach-check">
               <span class="check-dot" id="check-dot"></span>
-              <span id="check-text">Position non encore vérifiée.</span>
+              <span id="check-text">Position not checked yet.</span>
             </div>
           </div>
 
           <div class="tab-pane" id="tab-analysis" role="tabpanel">
             <div class="section-head">
-              <h2>Lecture de la position</h2>
+              <h2>Reading the position</h2>
               <div class="section-actions">
-                <button class="btn btn-tiny" data-action="copy-position">Copier la position</button>
-                <button class="btn btn-tiny" data-action="refresh-analysis">Rafraîchir</button>
+                <button class="btn btn-tiny" data-action="copy-position">Copy position</button>
+                <button class="btn btn-tiny" data-action="refresh-analysis">Refresh</button>
               </div>
             </div>
             <div id="analysis-content" class="analysis-content">
-              <p class="empty-note">L'analyse détaillée apparaîtra ici.</p>
+              <p class="empty-note">The detailed analysis will appear here.</p>
             </div>
           </div>
 
           <div class="tab-pane" id="tab-journal" role="tabpanel">
             <div class="section-head">
-              <h2>Journal des coups</h2>
-              <span class="section-note" id="journal-count">0 coup</span>
+              <h2>Move journal</h2>
+              <span class="section-note" id="journal-count">0 moves</span>
             </div>
             <ol class="journal-list" id="journal-list">
-              <li class="empty-note">Aucun coup joué pour le moment.</li>
+              <li class="empty-note">No moves played yet.</li>
             </ol>
           </div>
         </section>
 
         <section class="panel summary-panel" id="summary-panel" hidden>
           <div class="section-head">
-            <h2 data-i18n="summary.title">Bilan de la partie</h2>
+            <h2 data-i18n="summary.title">Game summary</h2>
           </div>
           <div id="summary-content"></div>
         </section>
 
         <section class="panel pool-panel" id="pool-panel">
           <div class="pool-head">
-            <span class="pool-title">Réservoir de donnes vérifiées</span>
+            <span class="pool-title">Verified deal pool</span>
             <span class="pool-total" id="pool-total">—</span>
           </div>
           <div class="pool-bars" id="pool-bars"></div>
@@ -258,7 +258,7 @@
 
   <div class="loading-overlay" id="loading-overlay" hidden>
     <div class="spinner" aria-hidden="true"></div>
-    <p id="loading-text">Préparation de la donne…</p>
+    <p id="loading-text">Preparing the deal…</p>
   </div>
 
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>

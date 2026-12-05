@@ -1,7 +1,7 @@
-"""Narration IA optionnelle via OpenRouter.
+"""Optional AI narration through OpenRouter.
 
-Important : l'IA ne reçoit qu'un rapport factuel déjà calculé par le coach.
-Elle reformule, elle ne décide pas des coups et n'invente pas de cartes.
+Important: the AI only receives a factual report already computed by the
+coach. It rephrases; it does not decide moves and does not invent cards.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ logger = logging.getLogger("freecell_coach.narration")
 
 
 def is_enabled() -> bool:
-    """Vrai si OpenRouter est configuré."""
+    """True if OpenRouter is configured."""
     return bool(config.OPENROUTER_ENABLED and config.OPENROUTER_API_KEY)
 
 
@@ -25,10 +25,10 @@ def narrate(
     analysis: dict,
     plan: dict,
     *,
-    context: str = "début de partie",
+    context: str = "start of game",
     timeout: float = 15.0,
 ) -> dict:
-    """Reformule le plan factuel en un court texte naturel.
+    """Rephrase the factual plan into a short natural text.
 
     Returns:
         ``{"available": bool, "text": str, "model": str}``
@@ -36,26 +36,26 @@ def narrate(
     if not is_enabled():
         return {
             "available": False,
-            "text": "La narration IA est désactivée. Renseignez OPENROUTER_API_KEY dans .env.",
+            "text": "AI narration is disabled. Set OPENROUTER_API_KEY in .env.",
             "model": None,
         }
     factual = {
-        "contexte": context,
-        "analyse": analysis,
+        "context": context,
+        "analysis": analysis,
         "plan": plan,
     }
     prompt = (
-        "Tu es un coach de FreeCell francophone, pedagogue et concis. "
-        "À partir du rapport JSON ci-dessous, rédige 3 à 5 phrases qui expliquent "
-        "le plan de jeu à un débutant. Ne cite que des cartes, colonnes et chiffres "
-        "présents dans le JSON. Ne propose aucun coup qui ne figure pas dans le plan. "
-        "N'invente jamais une carte ni une règle.\n\n"
+        "You are an English-speaking FreeCell coach, pedagogical and concise. "
+        "Using the JSON report below, write 3 to 5 sentences that explain "
+        "the game plan to a beginner. Mention only cards, columns and numbers "
+        "present in the JSON. Do not suggest any move that is not in the plan. "
+        "Never invent a card or a rule.\n\n"
         + json.dumps(factual, ensure_ascii=False)
     )
     payload = {
         "model": config.OPENROUTER_MODEL,
         "messages": [
-            {"role": "system", "content": "Tu reformules un rapport factuel, sans inventer."},
+            {"role": "system", "content": "You rephrase a factual report without inventing anything."},
             {"role": "user", "content": prompt},
         ],
         "temperature": 0.3,
@@ -78,10 +78,10 @@ def narrate(
         text = data["choices"][0]["message"]["content"].strip()
         return {"available": True, "text": text, "model": config.OPENROUTER_MODEL}
     except (urllib.error.URLError, KeyError, json.JSONDecodeError, TimeoutError) as exc:
-        logger.warning("Narration OpenRouter indisponible : %s", exc)
+        logger.warning("OpenRouter narration unavailable: %s", exc)
         return {
             "available": False,
-            "text": "La narration IA n'a pas pu être générée. Le plan factuel reste disponible.",
+            "text": "AI narration could not be generated. The factual plan is still available.",
             "model": config.OPENROUTER_MODEL,
         }
 

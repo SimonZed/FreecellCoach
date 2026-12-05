@@ -1,7 +1,7 @@
-"""Configuration centrale de FreeCell Coach.
+"""Central configuration for FreeCell Coach.
 
-Les paramètres peuvent être surchargés par des variables d'environnement ou
-par un fichier ``.env`` à la racine du projet.
+Settings can be overridden by environment variables or by a ``.env`` file at
+the project root.
 """
 
 from __future__ import annotations
@@ -17,10 +17,10 @@ APP_VERSION = "1.1.0"
 
 
 def _resource_root() -> Path:
-    """Racine des ressources, y compris dans un exécutable PyInstaller.
+    """Resource root, including inside a PyInstaller executable.
 
-    En mode source, c'est le dossier du projet. En mode ``onedir``/``onefile``,
-    PyInstaller expose les données dans ``sys._MEIPASS``.
+    In source mode this is the project folder. In ``onedir``/``onefile`` mode,
+    PyInstaller exposes data in ``sys._MEIPASS``.
     """
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
@@ -38,7 +38,7 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 
 
 def _load_dotenv() -> None:
-    """Charge un éventuel fichier .env sans écraser l'environnement."""
+    """Load an optional .env file without overriding the environment."""
     env_file = BASE_DIR / ".env"
     if not env_file.is_file():
         return
@@ -65,7 +65,7 @@ SOLVER_MAX_STATES = int(os.environ.get("FREECELL_SOLVER_MAX_STATES", "250000"))
 PREFER_FC_SOLVE = os.environ.get("FREECELL_PREFER_C_SOLVER", "1") not in ("0", "false", "False")
 SOLVER_DEFAULT_FREECELLS = int(os.environ.get("FREECELL_DEFAULT_CELLS", "4"))
 
-# Réservoir de donnes ----------------------------------------------------
+# Deal pool --------------------------------------------------------------
 POOL_ENABLED = os.environ.get("FREECELL_POOL_ENABLED", "1") not in ("0", "false", "False")
 POOL_TARGET_PER_LEVEL = int(os.environ.get("FREECELL_POOL_TARGET", "50"))
 POOL_WORKER_INTERVAL = float(os.environ.get("FREECELL_POOL_INTERVAL", "5"))
@@ -75,10 +75,10 @@ POOL_GENERATION_TIME_LIMIT = float(os.environ.get("FREECELL_POOL_SOLVE_TIME", "1
 POOL_VARIANT_TIME_LIMIT = float(os.environ.get("FREECELL_POOL_VARIANT_TIME", "1.6"))
 POOL_RANDOM_RATIO = float(os.environ.get("FREECELL_POOL_RANDOM_RATIO", "0.35"))
 
-# Base de données --------------------------------------------------------
+# Database ---------------------------------------------------------------
 SQLITE_TIMEOUT = float(os.environ.get("FREECELL_SQLITE_TIMEOUT", "10"))
 
-# Serveur ----------------------------------------------------------------
+# Server -----------------------------------------------------------------
 HOST = os.environ.get("FREECELL_HOST", "127.0.0.1")
 PORT = int(os.environ.get("FREECELL_PORT", "5000"))
 DEBUG = os.environ.get("FREECELL_DEBUG", "0") in ("1", "true", "True")
@@ -88,19 +88,19 @@ SECRET_KEY = os.environ.get("FREECELL_SECRET_KEY", "freecell-coach-local-dev")
 NO_NET_DEFAULT = os.environ.get("FREECELL_NO_NET_DEFAULT", "0") in ("1", "true", "True")
 AUTO_PLAY_DEFAULT = os.environ.get("FREECELL_AUTOPLAY_DEFAULT", "1") not in ("0", "false", "False")
 
-# Narration IA optionnelle ----------------------------------------------
+# Optional AI narration --------------------------------------------------
 OPENROUTER_ENABLED = os.environ.get("OPENROUTER_ENABLED", "0") in ("1", "true", "True")
 OPENROUTER_API_KEY = os.environ.get("OPENROUTER_API_KEY", "")
 OPENROUTER_MODEL = os.environ.get("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 OPENROUTER_URL = os.environ.get("OPENROUTER_URL", "https://openrouter.ai/api/v1/chat/completions")
 
-# Journalisation ---------------------------------------------------------
+# Logging ----------------------------------------------------------------
 LOG_LEVEL = os.environ.get("FREECELL_LOG_LEVEL", "INFO").upper()
 _LOGGER_CONFIGURED = False
 
 
 def configure_logging() -> logging.Logger:
-    """Configure un journal rotatif, une seule fois par processus."""
+    """Configure a rotating log once per process."""
     global _LOGGER_CONFIGURED
     logger = logging.getLogger("freecell_coach")
     if _LOGGER_CONFIGURED:
@@ -123,7 +123,7 @@ def configure_logging() -> logging.Logger:
 
 
 def ensure_directories() -> None:
-    """Crée les répertoires de données nécessaires."""
+    """Create the required data directories."""
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
 
@@ -131,10 +131,10 @@ def ensure_working_database(
     db_path: Path | str | None = None,
     seed_path: Path | str | None = None,
 ) -> bool:
-    """Copie la base seed vers la base de travail si elle est absente.
+    """Copy the seed database to the working database if it is missing.
 
-    La seed reste en lecture seule dans le paquet/le dépôt ; la copie de
-    travail est la seule base modifiée par l'application.
+    The seed stays read-only in the package/repository; the working copy is
+    the only database modified by the application.
     """
     target = Path(db_path) if db_path is not None else DB_PATH
     seed = Path(seed_path) if seed_path is not None else SEED_DB_PATH

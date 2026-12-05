@@ -1,15 +1,14 @@
-"""Recalcule les scores et niveaux stockés avec la formule actuelle.
+"""Recompute stored scores and levels with the current formula.
 
-À lancer après une modification de ``solver/difficulty.py`` ou après une
-calibration :
+Run after changing ``solver/difficulty.py`` or after a calibration:
 
     python tools/relevel_deals.py --db data/freecell.db
 
-Le script relit les features brutes déjà enregistrées dans
+The script reads the raw features already stored in
 ``solver_stats.difficulty`` (``min_freecells``, ``solver_expanded``,
-``buried_score``, ``solution_length``), recalcule le score complet via
-``compute_score()`` puis met à jour ``difficulty_score``, ``level`` et le
-bloc ``difficulty`` des statistiques. Aucun solveur n'est relancé.
+``buried_score``, ``solution_length``), recomputes the full score through
+``compute_score()`` and then updates ``difficulty_score``, ``level`` and the
+``difficulty`` block of the statistics. The solver is not run again.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ from solver.difficulty import (
 
 
 def _feature(difficulty: dict, solve: dict, row: dict, key: str, default=None):
-    """Retrouve une feature brute dans le bloc difficulté ou la ligne SQL."""
+    """Find a raw feature in the difficulty block or the SQL row."""
     for source in (difficulty, solve):
         if key in source and source[key] is not None:
             return source[key]
@@ -87,24 +86,31 @@ def relevel(database: Database, *, dry_run: bool = False) -> dict[int, int]:
             old_rationale = list(difficulty.get("rationale") or [])
             verdict_line = next(
                 (
-                    line
+                    line.replace(
+                        "Verdicts par nombre de cellules",
+                        "Verdicts by cell count",
+                    )
                     for line in old_rationale
-                    if line.startswith("Verdicts par nombre de cellules")
+                    if line.startswith(
+                        ("Verdicts by cell count", "Verdicts par nombre de cellules")
+                    )
                 ),
                 None,
             )
             rationale = [
-                f"Solvable avec {int(min_cells)} cellule(s) libre(s)",
-                f"{int(expanded or 0)} états explorés",
-                f"{int(solution_length or 0)} coups dans la solution",
-                f"Profondeur brute des cartes basses : {float(buried_score):.1f} "
-                f"(percentile {components['buried_percentile']:.3f})",
+                f"Solvable with {int(min_cells)} free cell(s)",
+                f"{int(expanded or 0)} states explored",
+                f"{int(solution_length or 0)} moves in the solution",
+                (
+                    f"Raw low-card depth: {float(buried_score):.1f} "
+                    f"(percentile {components['buried_percentile']:.3f})"
+                ),
             ]
             if verdict_line:
                 rationale.append(verdict_line)
             rationale.append(
-                "Niveau recalibré sur les donnes Microsoft 1–1000 "
-                "(buried normalisé par percentile)"
+                "Level recalibrated on Microsoft deals 1–1000 "
+                "(buried normalized by percentile)"
             )
             difficulty["rationale"] = rationale
             stats["difficulty"] = difficulty
@@ -124,9 +130,9 @@ def relevel(database: Database, *, dry_run: bool = False) -> dict[int, int]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Recalcule les scores et niveaux des donnes stockées."
+        description="Recompute stored deal scores and levels."
     )
-    parser.add_argument("--db", default=None, help="Base de travail (défaut : data/freecell.db).")
+    parser.add_argument("--db", default=None, help="Working database (default: data/freecell.db).")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     if args.db is None:
@@ -134,9 +140,9 @@ def main() -> None:
     database = Database(args.db)
     database.init_schema()
     counts = relevel(database, dry_run=args.dry_run)
-    print("Niveaux recalculés :", dict(sorted(counts.items())))
+    print("Recomputed levels:", dict(sorted(counts.items())))
     if args.dry_run:
-        print("Mode dry-run : aucune écriture.")
+        print("Dry-run mode: no writes.")
 
 
 if __name__ == "__main__":

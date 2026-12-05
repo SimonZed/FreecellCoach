@@ -1,8 +1,7 @@
-"""Étiquetage et explication en langage naturel de chaque coup.
+"""Labeling and natural-language explanation of every move.
 
-Le solveur fournit *une* solution valide ; ce module y ajoute la couche
-pédagogique : pourquoi ce coup est utile, quelle carte il libère, quelle
-ressource il économise.
+The solver provides *one* valid solution; this module adds the teaching layer:
+why the move is useful, which card it frees, which resource it saves.
 """
 
 from __future__ import annotations
@@ -11,12 +10,12 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 from coach.analyzer import analyze
-from coach.texts_fr import label_text, t
+from coach.texts import label_text, t
 from engine.cards import Card
 from engine.rules import Move, apply_move, describe_move, safe_for_foundation
 from engine.state import State
 
-#: Ordre de priorité des étiquettes pour choisir l'explication principale.
+#: Label priority order used to choose the main explanation.
 LABEL_PRIORITY = (
     "FONDATION",
     "FONDATION_RISQUE",
@@ -33,7 +32,7 @@ LABEL_PRIORITY = (
 
 @dataclass(slots=True)
 class MoveExplanation:
-    """Explication d'un coup de la solution."""
+    """Explanation of a solution move."""
 
     index: int
     move: Move
@@ -69,11 +68,11 @@ def explain_move(
     following_moves: Iterable[Move] | None = None,
     auto: bool = False,
 ) -> MoveExplanation:
-    """Étiquette un coup et rédige son explication.
+    """Label a move and write its explanation.
 
-    ``following_moves`` est la suite de la solution après ce coup. Elle sert
-    à donner un objectif concret aux coups de préparation. ``next_move`` reste
-    accepté pour les appelants qui ne connaissent que le coup suivant.
+    ``following_moves`` is the rest of the solution after this move. It is
+    used to give preparation moves a concrete goal. ``next_move`` is still
+    accepted for callers that only know the next move.
     """
     future_moves = (
         list(following_moves)
@@ -129,7 +128,7 @@ def explain_move(
     if not labels:
         labels.append("PREPARATION")
 
-    # Dédoublonner en conservant l'ordre de priorité.
+    # Remove duplicates while preserving priority order.
     ordered: list[str] = []
     for label in LABEL_PRIORITY:
         if label in labels:
@@ -160,7 +159,7 @@ def explain_solution(
     *,
     include_states: bool = False,
 ) -> list[dict[str, Any]]:
-    """Explique tous les coups d'une solution, dans l'ordre."""
+    """Explain every move of a solution, in order."""
     current = state
     move_list = list(moves)
     steps: list[dict[str, Any]] = []
@@ -191,12 +190,12 @@ def build_hint(
     *,
     analysis: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Construit un indice de niveau léger, moyen ou complet.
+    """Build a light, medium or full hint.
 
     Args:
-        state: Position courante (déjà normalisée par l'auto-play).
-        solution: Solution du solveur depuis cette position.
-        level: ``light``, ``medium`` ou ``full``.
+        state: Current position (already normalized by auto-play).
+        solution: Solver solution from this position.
+        level: ``light``, ``medium`` or ``full``.
     """
     moves = list(solution) if solution else []
     if not moves:
@@ -218,14 +217,14 @@ def build_hint(
         target_column = None
 
     if level == "light":
-        # L'indice léger ne révèle que la zone à examiner : ni étiquette,
-        # ni explication du coup, ni destination.
+        # The light hint only reveals the area to examine: no label, no move
+        # explanation and no destination.
         if first.dest == "foundation":
-            text = "Regardez les fondations."
+            text = "Look at the foundations."
         elif first.source == "freecell":
-            text = "Regardez les cellules libres."
+            text = "Look at the free cells."
         else:
-            text = f"Regardez la colonne {target_column + 1}."
+            text = f"Look at column {target_column + 1}."
         return {
             "level": level,
             "available": True,
@@ -236,9 +235,9 @@ def build_hint(
     elif level == "medium":
         principle = explanation.title
         if first.source == "column":
-            text = f"{explanation.title}. Appuyez-vous sur la colonne {first.source_index + 1}."
+            text = f"{explanation.title}. Build on column {first.source_index + 1}."
         else:
-            text = f"{explanation.title}. Une cellule libre peut se libérer."
+            text = f"{explanation.title}. A free cell can be freed."
     else:
         principle = explanation.title
         text = _full_hint_text(before, first, explanation)
@@ -266,18 +265,18 @@ def build_hint(
 def _full_hint_text(state: State, move: Move, explanation: MoveExplanation) -> str:
     card = _moved_bottom_card(state, move)
     if move.source == "column":
-        source = f"la colonne {move.source_index + 1}"
+        source = f"column {move.source_index + 1}"
     else:
-        source = f"la cellule libre {move.source_index + 1}"
+        source = f"free cell {move.source_index + 1}"
     if move.dest == "foundation":
-        destination = "la fondation"
+        destination = "the foundation"
     elif move.dest == "column":
-        destination = f"la colonne {move.dest_index + 1}"
+        destination = f"column {move.dest_index + 1}"
     else:
-        destination = f"la cellule libre {move.dest_index + 1}"
-    card_text = card.symbol if card else "la carte"
-    count_text = f"{move.count} cartes" if move.count > 1 else card_text
-    return f"Déplacez {count_text} de {source} vers {destination}. {explanation.text}"
+        destination = f"free cell {move.dest_index + 1}"
+    card_text = card.symbol if card else "the card"
+    count_text = f"{move.count} cards" if move.count > 1 else card_text
+    return f"Move {count_text} from {source} to {destination}. {explanation.text}"
 
 
 def _explanation_text(
@@ -289,7 +288,7 @@ def _explanation_text(
     following_moves: list[Move],
 ) -> str:
     if label in ("FONDATION", "FONDATION_RISQUE"):
-        return t(f"explain.{label}", card=card.symbol if card else "La carte")
+        return t(f"explain.{label}", card=card.symbol if card else "The card")
     if label == "LIBERE_CARTE_BASSE":
         if card is not None and card.rank <= 2:
             if card.rank == 1:
@@ -297,12 +296,12 @@ def _explanation_text(
             ace = Card.make(1, card.suit)
             return t(
                 "explain.LIBERE_CARTE_BASSE_SAFE",
-                card=f"le {card.symbol}",
+                card=f"the {card.symbol}",
                 ace=ace.symbol,
             )
         low = _exposed_low_card(before, move)
         if low is None:
-            # Le libellé ne doit jamais décrire la carte déplacée elle-même.
+            # The label must never describe the moved card itself.
             return t("explain.LIBERE_CARTE_BASSE_GENERIC")
         above = move.count
         above_phrase = ""
@@ -318,7 +317,7 @@ def _explanation_text(
     if label == "VIDE_COLONNE":
         return t("explain.VIDE_COLONNE", column=move.source_index + 1)
     if label == "LIBERE_CELLULE":
-        return t("explain.LIBERE_CELLULE", card=card.symbol if card else "la carte")
+        return t("explain.LIBERE_CELLULE", card=card.symbol if card else "the card")
     if label == "PLACE_ROI":
         return t("explain.PLACE_ROI")
     if label == "CONSTRUIT_SEQUENCE":
@@ -350,12 +349,12 @@ _PREPARATION_WINDOW = 5
 
 
 def _preparation_goal_text(state: State, following_moves: list[Move]) -> str:
-    """Décrit le premier gain réellement préparé dans les cinq coups suivants.
+    """Describe the first real gain prepared within the next five moves.
 
-    Une préparation qui ne fait que mettre une carte en cellule n'est pas un
-    objectif en soi. On parcourt donc la solution jusqu'au premier coup qui
-    libère une carte basse, vide une colonne, monte en fondation, récupère une
-    cellule ou place un roi.
+    A preparation that merely puts a card in a cell is not a goal in itself.
+    Walk through the solution until the first move that frees a low card,
+    empties a column, moves to the foundation, recovers a cell, or places a
+    king.
     """
     current = state
     for offset, raw_move in enumerate(following_moves[:_PREPARATION_WINDOW]):
@@ -376,22 +375,22 @@ def _gain_text(state: State, move: Move, label: str) -> str:
     if label == "LIBERE_CARTE_BASSE":
         low = _exposed_low_card(state, move)
         if low is not None:
-            return f"Prépare la libération du {low.symbol} en colonne {move.source_index + 1}."
+            return f"Prepares freeing the {low.symbol} in column {move.source_index + 1}."
     elif label == "VIDE_COLONNE":
-        return f"Prépare la libération de la colonne {move.source_index + 1}."
+        return f"Prepares emptying column {move.source_index + 1}."
     elif label == "FONDATION":
         card = _moved_bottom_card(state, move)
-        return f"Prépare la montée du {card.symbol if card else 'la carte'} en fondation."
+        return f"Prepares moving the {card.symbol if card else 'card'} to the foundation."
     elif label == "LIBERE_CELLULE":
-        return "Prépare la récupération d'une cellule."
+        return "Prepares recovering a free cell."
     elif label == "PLACE_ROI":
         card = _moved_bottom_card(state, move)
-        return f"Prépare le placement du {card.symbol if card else 'Roi'} dans une colonne vide."
+        return f"Prepares placing the {card.symbol if card else 'king'} in an empty column."
     return t("explain.PREPARATION")
 
 
 def _adapt_freecell_move(state: State, move: Move) -> Move:
-    """Adapte les indices compactés du solveur aux cellules réelles."""
+    """Adapt the solver's compacted indices to the real free cells."""
     if move.source != "freecell" and move.dest != "freecell":
         return move
     occupied = [index for index, card in enumerate(state.freecells) if card is not None]

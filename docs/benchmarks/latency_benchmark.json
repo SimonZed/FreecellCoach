@@ -23,7 +23,7 @@
     {
       "position": 1,
       "game_id": "18dDVAtWEqsUQuL7",
-      "deal": "Donne Microsoft n° 916918",
+      "deal": "Microsoft deal #916918",
       "hint_ms": 432.0,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -35,7 +35,7 @@
     {
       "position": 2,
       "game_id": "9U-mOrLAjTfxNZuW",
-      "deal": "Donne Microsoft n° 337228",
+      "deal": "Microsoft deal #337228",
       "hint_ms": 459.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -47,7 +47,7 @@
     {
       "position": 3,
       "game_id": "RiuIv_BAuUCAaa1m",
-      "deal": "Donne Microsoft n° 263138",
+      "deal": "Microsoft deal #263138",
       "hint_ms": 433.5,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -59,7 +59,7 @@
     {
       "position": 4,
       "game_id": "U09PAeI-fsiTRDjR",
-      "deal": "Donne Microsoft n° 290762",
+      "deal": "Microsoft deal #290762",
       "hint_ms": 431.8,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -71,7 +71,7 @@
     {
       "position": 5,
       "game_id": "cD0UaHpELDK4z-qO",
-      "deal": "Donne aléatoire (graine 848637379476177254)",
+      "deal": "Random deal (seed 848637379476177254)",
       "hint_ms": 443.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -83,7 +83,7 @@
     {
       "position": 6,
       "game_id": "qTNW1601GCeZzCCO",
-      "deal": "Donne aléatoire (graine 13890888615695773643)",
+      "deal": "Random deal (seed 13890888615695773643)",
       "hint_ms": 426.9,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -95,7 +95,7 @@
     {
       "position": 7,
       "game_id": "6k5jh6BqdGNZ_9jR",
-      "deal": "Donne aléatoire (graine 14192934922237983310)",
+      "deal": "Random deal (seed 14192934922237983310)",
       "hint_ms": 433.8,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -107,7 +107,7 @@
     {
       "position": 8,
       "game_id": "66y4NlGGPfCEefO-",
-      "deal": "Donne Microsoft n° 926709",
+      "deal": "Microsoft deal #926709",
       "hint_ms": 436.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -119,7 +119,7 @@
     {
       "position": 9,
       "game_id": "7Ds7p5cavdllESij",
-      "deal": "Donne Microsoft n° 700620",
+      "deal": "Microsoft deal #700620",
       "hint_ms": 534.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -131,7 +131,7 @@
     {
       "position": 10,
       "game_id": "E8MpGJ_G-yI_CK0J",
-      "deal": "Donne Microsoft n° 968318",
+      "deal": "Microsoft deal #968318",
       "hint_ms": 444.8,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -143,7 +143,7 @@
     {
       "position": 11,
       "game_id": "WUHrXMrllYIsbq-4",
-      "deal": "Donne aléatoire (graine 14427028748683896774)",
+      "deal": "Random deal (seed 14427028748683896774)",
       "hint_ms": 452.5,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -155,7 +155,7 @@
     {
       "position": 12,
       "game_id": "i5e9l-JJGt98unl4",
-      "deal": "Donne Microsoft n° 683276",
+      "deal": "Microsoft deal #683276",
       "hint_ms": 1251.1,
       "hint_status": "unavailable",
       "hint_verdict": "unknown_timeout",
@@ -167,7 +167,7 @@
     {
       "position": 13,
       "game_id": "AtQi-OHsfa4TLr7R",
-      "deal": "Donne Microsoft n° 849050",
+      "deal": "Microsoft deal #849050",
       "hint_ms": 1290.5,
       "hint_status": "unavailable",
       "hint_verdict": "unknown_timeout",
@@ -179,7 +179,7 @@
     {
       "position": 14,
       "game_id": "-KRTYRL-XBkc-QBT",
-      "deal": "Donne Microsoft n° 228210",
+      "deal": "Microsoft deal #228210",
       "hint_ms": 456.9,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -191,7 +191,7 @@
     {
       "position": 15,
       "game_id": "ZuSFuAYbzp-sKmFv",
-      "deal": "Donne Microsoft n° 916918",
+      "deal": "Microsoft deal #916918",
       "hint_ms": 1237.5,
       "hint_status": "unavailable",
       "hint_verdict": "unknown_timeout",
@@ -203,7 +203,7 @@
     {
       "position": 16,
       "game_id": "6rEgyn_C2fiAAxG4",
-      "deal": "Donne Microsoft n° 337228",
+      "deal": "Microsoft deal #337228",
       "hint_ms": 445.5,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -215,7 +215,7 @@
     {
       "position": 17,
       "game_id": "xkRjYaJ24R7XqkSg",
-      "deal": "Donne Microsoft n° 263138",
+      "deal": "Microsoft deal #263138",
       "hint_ms": 433.0,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -227,7 +227,7 @@
     {
       "position": 18,
       "game_id": "UgfqxD0TaO9wLh2v",
-      "deal": "Donne Microsoft n° 290762",
+      "deal": "Microsoft deal #290762",
       "hint_ms": 425.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -239,7 +239,7 @@
     {
       "position": 19,
       "game_id": "wA1UPJD_K5FrxTQL",
-      "deal": "Donne aléatoire (graine 848637379476177254)",
+      "deal": "Random deal (seed 848637379476177254)",
       "hint_ms": 453.1,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -251,7 +251,7 @@
     {
       "position": 20,
       "game_id": "L7SAvacgF0EUIE9-",
-      "deal": "Donne aléatoire (graine 13890888615695773643)",
+      "deal": "Random deal (seed 13890888615695773643)",
       "hint_ms": 478.9,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -263,7 +263,7 @@
     {
       "position": 21,
       "game_id": "S_CjaS_FIM8Cs6cb",
-      "deal": "Donne aléatoire (graine 14192934922237983310)",
+      "deal": "Random deal (seed 14192934922237983310)",
       "hint_ms": 429.0,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -275,7 +275,7 @@
     {
       "position": 22,
       "game_id": "x_VBJ28A4gYYtPvD",
-      "deal": "Donne Microsoft n° 926709",
+      "deal": "Microsoft deal #926709",
       "hint_ms": 465.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -287,7 +287,7 @@
     {
       "position": 23,
       "game_id": "G_vs9u108jX7Hp90",
-      "deal": "Donne Microsoft n° 700620",
+      "deal": "Microsoft deal #700620",
       "hint_ms": 1710.5,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -299,7 +299,7 @@
     {
       "position": 24,
       "game_id": "HveivKkp9jkhID2Q",
-      "deal": "Donne Microsoft n° 968318",
+      "deal": "Microsoft deal #968318",
       "hint_ms": 1235.3,
       "hint_status": "unavailable",
       "hint_verdict": "unknown_timeout",
@@ -311,7 +311,7 @@
     {
       "position": 25,
       "game_id": "lg7pK5-VJW647j4S",
-      "deal": "Donne aléatoire (graine 14427028748683896774)",
+      "deal": "Random deal (seed 14427028748683896774)",
       "hint_ms": 518.6,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -323,7 +323,7 @@
     {
       "position": 26,
       "game_id": "UqqVC5aY7ob3i2WP",
-      "deal": "Donne Microsoft n° 683276",
+      "deal": "Microsoft deal #683276",
       "hint_ms": 441.7,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -335,7 +335,7 @@
     {
       "position": 27,
       "game_id": "PtiysnH0WdwdMxX-",
-      "deal": "Donne Microsoft n° 849050",
+      "deal": "Microsoft deal #849050",
       "hint_ms": 435.3,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -347,7 +347,7 @@
     {
       "position": 28,
       "game_id": "e7ri2-mDgz9KaroM",
-      "deal": "Donne Microsoft n° 228210",
+      "deal": "Microsoft deal #228210",
       "hint_ms": 454.8,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -359,7 +359,7 @@
     {
       "position": 29,
       "game_id": "tOuXtDkGTjsuJp3Q",
-      "deal": "Donne Microsoft n° 916918",
+      "deal": "Microsoft deal #916918",
       "hint_ms": 443.6,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -371,7 +371,7 @@
     {
       "position": 30,
       "game_id": "caCrbS4UB6JzFk-W",
-      "deal": "Donne Microsoft n° 337228",
+      "deal": "Microsoft deal #337228",
       "hint_ms": 427.1,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -383,7 +383,7 @@
     {
       "position": 31,
       "game_id": "gMP3WjVqKsER7tep",
-      "deal": "Donne Microsoft n° 263138",
+      "deal": "Microsoft deal #263138",
       "hint_ms": 425.1,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -395,7 +395,7 @@
     {
       "position": 32,
       "game_id": "ROuLRrgCF_IaRAr7",
-      "deal": "Donne Microsoft n° 290762",
+      "deal": "Microsoft deal #290762",
       "hint_ms": 429.4,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -407,7 +407,7 @@
     {
       "position": 33,
       "game_id": "WzUyo-HIMVZS17CW",
-      "deal": "Donne aléatoire (graine 848637379476177254)",
+      "deal": "Random deal (seed 848637379476177254)",
       "hint_ms": 428.7,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -419,7 +419,7 @@
     {
       "position": 34,
       "game_id": "nsBZsU6-cE3ZWbVi",
-      "deal": "Donne aléatoire (graine 13890888615695773643)",
+      "deal": "Random deal (seed 13890888615695773643)",
       "hint_ms": 513.8,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -431,7 +431,7 @@
     {
       "position": 35,
       "game_id": "2bjSBPbzsDe7Htrv",
-      "deal": "Donne aléatoire (graine 14192934922237983310)",
+      "deal": "Random deal (seed 14192934922237983310)",
       "hint_ms": 438.2,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -443,7 +443,7 @@
     {
       "position": 36,
       "game_id": "7P5UJj0k19v_wsi7",
-      "deal": "Donne Microsoft n° 926709",
+      "deal": "Microsoft deal #926709",
       "hint_ms": 432.1,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -455,7 +455,7 @@
     {
       "position": 37,
       "game_id": "WcMq5zs26tDdZ7J2",
-      "deal": "Donne Microsoft n° 700620",
+      "deal": "Microsoft deal #700620",
       "hint_ms": 432.4,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -467,7 +467,7 @@
     {
       "position": 38,
       "game_id": "4KkpBMy8q0xDFafl",
-      "deal": "Donne Microsoft n° 968318",
+      "deal": "Microsoft deal #968318",
       "hint_ms": 436.0,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -479,7 +479,7 @@
     {
       "position": 39,
       "game_id": "59LCJJidpgWJ3i4Y",
-      "deal": "Donne aléatoire (graine 14427028748683896774)",
+      "deal": "Random deal (seed 14427028748683896774)",
       "hint_ms": 453.8,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -491,7 +491,7 @@
     {
       "position": 40,
       "game_id": "o1AtDb4gLuTqPJqh",
-      "deal": "Donne Microsoft n° 683276",
+      "deal": "Microsoft deal #683276",
       "hint_ms": 450.0,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -503,7 +503,7 @@
     {
       "position": 41,
       "game_id": "aM_scSWGN65yD2dU",
-      "deal": "Donne Microsoft n° 849050",
+      "deal": "Microsoft deal #849050",
       "hint_ms": 415.7,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -515,7 +515,7 @@
     {
       "position": 42,
       "game_id": "etnhKJ1jW0TVO3Z_",
-      "deal": "Donne Microsoft n° 228210",
+      "deal": "Microsoft deal #228210",
       "hint_ms": 1704.6,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -527,7 +527,7 @@
     {
       "position": 43,
       "game_id": "ob8HLWDFchILFTfr",
-      "deal": "Donne Microsoft n° 916918",
+      "deal": "Microsoft deal #916918",
       "hint_ms": 450.5,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -539,7 +539,7 @@
     {
       "position": 44,
       "game_id": "O_43Ex5ep6jheNY9",
-      "deal": "Donne Microsoft n° 337228",
+      "deal": "Microsoft deal #337228",
       "hint_ms": 429.9,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -551,7 +551,7 @@
     {
       "position": 45,
       "game_id": "PkGOuzvSnyaYeoGv",
-      "deal": "Donne Microsoft n° 263138",
+      "deal": "Microsoft deal #263138",
       "hint_ms": 459.5,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -563,7 +563,7 @@
     {
       "position": 46,
       "game_id": "-zn7pgt-dJZKo5OO",
-      "deal": "Donne Microsoft n° 290762",
+      "deal": "Microsoft deal #290762",
       "hint_ms": 437.5,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -575,7 +575,7 @@
     {
       "position": 47,
       "game_id": "QG_d7cuTGx6zdCjD",
-      "deal": "Donne aléatoire (graine 848637379476177254)",
+      "deal": "Random deal (seed 848637379476177254)",
       "hint_ms": 447.9,
       "hint_status": "available",
       "hint_verdict": "solvable",
@@ -587,7 +587,7 @@
     {
       "position": 48,
       "game_id": "9JFmYbNhqCUUfSQu",
-      "deal": "Donne aléatoire (graine 13890888615695773643)",
+      "deal": "Random deal (seed 13890888615695773643)",
       "hint_ms": 432.3,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -599,7 +599,7 @@
     {
       "position": 49,
       "game_id": "SUOo6j8xJfWJI-tO",
-      "deal": "Donne aléatoire (graine 14192934922237983310)",
+      "deal": "Random deal (seed 14192934922237983310)",
       "hint_ms": 445.1,
       "hint_status": "unavailable",
       "hint_verdict": "unsolvable_proven",
@@ -611,7 +611,7 @@
     {
       "position": 50,
       "game_id": "he5n4mT-bvHV3Swn",
-      "deal": "Donne Microsoft n° 926709",
+      "deal": "Microsoft deal #926709",
       "hint_ms": 437.4,
       "hint_status": "available",
       "hint_verdict": "solvable",

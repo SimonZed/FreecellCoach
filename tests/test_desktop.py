@@ -1,4 +1,4 @@
-"""Tests du mode bureau : serveur en thread, chemins et base seed."""
+"""Desktop mode tests: threaded server, paths and seed database."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def _get_json(url: str, timeout: float = 5.0) -> dict:
         except (OSError, URLError) as exc:
             last_error = exc
             time.sleep(0.05)
-    raise AssertionError(f"Serveur injoignable : {last_error}")
+    raise AssertionError(f"Server unreachable: {last_error}")
 
 
 def test_flask_server_starts_on_free_port_and_stops(tmp_path) -> None:
@@ -80,11 +80,11 @@ def test_desktop_runtime_stops_server_service_and_pool(tmp_path, monkeypatch) ->
     runtime.stop()
     assert calls == ["service", "pool"]
     assert server.is_running is False
-    # Le service mocké n'a pas arrêté son executor réel.
+    # The mocked service did not stop its real executor.
     service.executor.shutdown(wait=False, cancel_futures=True)
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Chemins %APPDATA% spécifiques à Windows")
+@pytest.mark.skipif(os.name != "nt", reason="Windows-specific %APPDATA% paths")
 def test_appdata_paths(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("APPDATA", str(tmp_path))
     paths = runtime_paths()
@@ -153,7 +153,7 @@ def test_webview2_message_contains_microsoft_link() -> None:
     assert desktop.WEBVIEW2_DOWNLOAD_URL in desktop.webview2_missing_message()
 
 
-@pytest.mark.skipif(os.name != "nt", reason="Mutex nommé spécifique à Windows")
+@pytest.mark.skipif(os.name != "nt", reason="Windows-specific named mutex")
 def test_single_instance_mutex() -> None:
     name = f"FreeCellCoach.Test.{uuid.uuid4()}"
     first = SingleInstance(name)

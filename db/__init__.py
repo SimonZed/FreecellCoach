@@ -1,1 +1,1 @@
-"""Base de données SQLite de FreeCell Coach."""
+"""SQLite database for FreeCell Coach."""

@@ -1,0 +1,75 @@
+{
+  "id": "04-columns",
+  "order": 4,
+  "title": "Empty columns and supermoves",
+  "summary": "Why an empty column is worth more than two cells.",
+  "content": [
+    "An empty column can receive any card or sequence. It also increases the capacity of every supermove.",
+    "Formula: capacity = (1 + empty cells) × 2^(empty columns). If the destination is itself an empty column, it does not count among the available empty columns.",
+    "With one empty column and no empty cells, you can move 2 cards. With two empty columns, you can move 4. Each empty column doubles the capacity.",
+    "Emptying a column is often more profitable than filling a cell. But an empty column occupied by a King is not wasted: it becomes a solid base."
+  ],
+  "quiz": [
+    {
+      "question": "With 1 empty cell and 2 empty columns, what is the supermove capacity to a non-empty column?",
+      "options": [
+        "3",
+        "4",
+        "6",
+        "8"
+      ],
+      "answer": 3,
+      "explanation": "(1 + 1) × 2^2 = 8 cards."
+    },
+    {
+      "question": "What is an empty column worth compared with a free cell?",
+      "options": [
+        "Less",
+        "The same",
+        "More, because it doubles capacity",
+        "It depends only on the King"
+      ],
+      "answer": 2,
+      "explanation": "An empty column is worth more than a cell: it accepts a sequence and doubles capacity."
+    }
+  ],
+  "position": {
+    "columns": [
+      [
+        "KS",
+        "QH",
+        "JS"
+      ],
+      [
+        "7D",
+        "6C"
+      ],
+      [
+        "9H"
+      ],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "freecells": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "foundations": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "note": "Three empty columns: supermove capacity increases."
+  },
+  "application": {
+    "level": 3,
+    "ms": 1,
+    "note": "Notice the moments when a column becomes free."
+  }
+}

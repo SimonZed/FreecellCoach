@@ -1,188 +1,184 @@
 # FreeCell Coach
 
-> **Version 1.1.0** — Logiciel d'entraînement au FreeCell : donnes vérifiées,
-> plan de jeu, explications, indices progressifs et suivi de progression.
-> Voir le [CHANGELOG](CHANGELOG.md).
+> **Version 1.1.0** — A FreeCell training program: verified deals,
+> game plans, explanations, progressive hints and progress tracking.
+> See the [CHANGELOG](CHANGELOG.md).
 
-FreeCell Coach est une application **locale** : un serveur Flask embarqué,
-une fenêtre native (ou le navigateur en mode développeur), une interface
-HTML/CSS/JS sans framework lourd, une base SQLite et un solveur capable de
-vérifier les donnes avant de les proposer. L'interface est en français ; les
-textes sont centralisés pour une traduction future.
+FreeCell Coach is a **local** application: an embedded Flask server,
+a native window (or the browser in developer mode), a lightweight
+HTML/CSS/JS interface with no heavy framework, an SQLite database and a solver
+able to verify deals before offering them. The interface is in English; all
+display texts are centralized to make future translations easy.
 
-![Aperçu de FreeCell Coach](docs/screenshot.png)
+![FreeCell Coach screenshot](docs/screenshot.png)
 
 ---
 
-## Démarrage rapide
+## Quick start
 
-### Version installée (recommandée, sans Python)
+### Installed version (recommended, no Python)
 
-1. Copiez le dossier complet `FreeCellCoach` où vous voulez (par exemple
-   `C:\Program Files\FreeCellCoach` ou un dossier de votre profil).
-2. Double-cliquez sur **`FreeCellCoach.exe`**.
-3. La fenêtre **FreeCell Coach** s'ouvre. Le serveur local démarre
-   automatiquement sur un port libre, uniquement sur `127.0.0.1`.
+1. Copy the complete `FreeCellCoach` folder wherever you want (for example
+   `C:\Program Files\FreeCellCoach` or a folder in your profile).
+2. Double-click **`FreeCellCoach.exe`**.
+3. The **FreeCell Coach** window opens. The local server starts automatically
+   on a free port, bound only to `127.0.0.1`.
 
-Aucun Python n'est nécessaire pour cette version. La base utilisateur et les
-journaux sont créés dans **`%APPDATA%\FreeCellCoach`** au premier lancement ;
-la base seed fournie y est copiée automatiquement. Pour désinstaller, supprimez
-le dossier de l'application et, si vous le souhaitez, ce dossier de données.
+No Python is required for this version. The user database and logs are
+created in **`%APPDATA%\FreeCellCoach`** on first launch; the bundled seed
+database is copied there automatically. To uninstall, delete the application
+folder and, if you wish, that data folder.
 
-Windows 10/11 fournit normalement **Microsoft Edge WebView2**. S'il est absent,
-FreeCell Coach affiche un message avec le lien de téléchargement Microsoft,
-puis s'ouvre dans votre navigateur par défaut ; une petite fenêtre de contrôle
-permet de rouvrir l'onglet ou de quitter proprement. L'application ne démarre
-qu'une seule instance : relancer l'exécutable remet la fenêtre existante au
-premier plan.
+Windows 10/11 normally ships **Microsoft Edge WebView2**. If it is missing,
+FreeCell Coach shows a message with the Microsoft download link, then opens in
+your default browser; a small control window lets you reopen the tab or quit
+cleanly. The application runs as a single instance: launching the executable
+again brings the existing window to the foreground.
 
-### Version développeur (avec Python)
+### Developer version (with Python)
 
-Prérequis : **Python 3.11+** (testé avec Python 3.14), `pip`.
+Requirements: **Python 3.11+** (tested with Python 3.14), `pip`.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1        # Windows
-# ou : source .venv/bin/activate    # Linux / macOS
+# or: source .venv/bin/activate     # Linux / macOS
 pip install -r requirements.txt
 
-python desktop.py                   # fenêtre native (mode par défaut)
-python app.py                       # mode navigateur : http://127.0.0.1:5000
+python desktop.py                   # native window (default mode)
+python app.py                       # browser mode: http://127.0.0.1:5000
 ```
 
-Le mode bureau (`python desktop.py`) utilise lui aussi
-`%APPDATA%\FreeCellCoach`. Le mode navigateur historique (`python app.py`)
-continue d'utiliser `data/` dans le projet : la base de travail
-`data/freecell.db` y est créée automatiquement depuis la seed.
+Desktop mode (`python desktop.py`) also uses `%APPDATA%\FreeCellCoach`.
+The historical browser mode (`python app.py`) keeps using `data/` inside the
+project: the working database `data/freecell.db` is created there
+automatically from the seed.
 
-Au premier lancement, le réservoir de donnes se remplit en arrière-plan. Une
-base pré-remplie (`data/seed/freecell_seed.db`, copiée en base de travail)
-est fournie pour que la première donne soit disponible immédiatement :
-85 donnes vérifiées, réparties en
-18 / 21 / 21 / 18 / 7 selon les niveaux 1 à 5 après reclassement. Le
-travailleur continue ensuite vers l'objectif de 50 donnes par niveau, avec
-un throttle d'une seconde entre deux générations pour ne pas monopoliser le
-processeur. Les tentatives de génération et les rejets de donnes sont
-journalisés dans le journal du mode utilisé (`data/freecell_coach.log` en
-mode navigateur, `%APPDATA%\FreeCellCoach\freecell_coach.log` en mode bureau).
+On first launch, the deal pool fills in the background. A pre-filled database
+(`data/seed/freecell_seed.db`, copied to the working database) is provided so
+the first deal is available immediately: 85 verified deals, distributed as
+18 / 21 / 21 / 18 / 7 across levels 1 to 5 after reclassification. The worker
+then continues toward the target of 50 deals per level, with a one-second
+throttle between generations so it does not monopolize the CPU. Generation
+attempts and rejected deals are logged in the log file of the mode in use
+(`data/freecell_coach.log` in browser mode,
+`%APPDATA%\FreeCellCoach\freecell_coach.log` in desktop mode).
 
-### Construire l'exécutable Windows
+### Building the Windows executable
 
-Le fichier **`FreeCellCoach.spec`** est versionné dans le dépôt ; il produit
-une distribution **onedir** avec l'icône, les ressources, le solveur C et la
-base seed. Le script `build.ps1` installe les dépendances de construction,
-lance les tests, puis appelle PyInstaller :
+The **`FreeCellCoach.spec`** file is versioned in the repository; it produces
+an **onedir** distribution with the icon, resources, C solver and seed
+database. The `build.ps1` script installs the build dependencies, runs the
+tests, then calls PyInstaller:
 
 ```powershell
 .\build.ps1
-# variantes : .\build.ps1 -SkipTests   ou   .\build.ps1 -NoInstall
+# variants: .\build.ps1 -SkipTests   or   .\build.ps1 -NoInstall
 ```
 
-Résultat : **`dist\FreeCellCoach\FreeCellCoach.exe`**. Distribuez le dossier
-`dist\FreeCellCoach` en entier, pas seulement le `.exe`.
+Result: **`dist\FreeCellCoach\FreeCellCoach.exe`**. Distribute the whole
+`dist\FreeCellCoach` folder, not just the `.exe`.
 
 ---
 
-## Le solveur, honnêtement
+## The solver, honestly
 
-Le cahier des charges recommande **fc-solve** (Freecell Solver, C, licence
-MIT/Expat) comme solveur de secours. FreeCell Coach l'utilise comme moteur
-principal lorsque le binaire est disponible, car il est beaucoup plus rapide
-et sait **prouver l'insolubilité**. Le binaire Windows 64 bits est fourni
-dans `vendor/fc-solve/` avec sa licence (`vendor/fc-solve/COPYING`).
+The project brief recommends **fc-solve** (Freecell Solver, C, MIT/Expat
+license) as a fallback solver. FreeCell Coach uses it as the primary engine
+when the binary is available, because it is much faster and can **prove
+unsolvability**. The 64-bit Windows binary is bundled in `vendor/fc-solve/`
+with its license (`vendor/fc-solve/COPYING`).
 
-Sur Linux ou macOS, installez-le dans le `PATH` :
+On Linux or macOS, install it in `PATH`:
 
 ```bash
 sudo apt install freecell-solver-bin     # Debian / Ubuntu
-# ou
+# or
 brew install freecell-solver             # macOS (Homebrew)
 ```
 
-Sinon, définissez `FC_SOLVE_PATH=/chemin/vers/fc-solve` dans `.env`.
-Le solveur Python (`solver/solver.py`) reste un **repli portable** : il
-fonctionne sans dépendance C, mais il est moins puissant sur les donnes
-difficiles. L'application le signale dans les journaux.
+Otherwise, set `FC_SOLVE_PATH=/path/to/fc-solve` in `.env`.
+The Python solver (`solver/solver.py`) remains a **portable fallback**: it
+works without a C dependency, but it is less powerful on hard deals. The
+application reports this in the logs.
 
-### Binaire fourni — version, source et empreintes
+### Bundled binary — version, source and hashes
 
-Le binaire Windows x64 fourni est **Freecell Solver 6.6.0**. Sa source
-officielle est <https://fc-solve.shlomifish.org/> (archive
-`freecell-solver-6.6.0-win64.msi` sur le projet SourceForge `fc-solve`).
-Les empreintes SHA-256 sont :
+The bundled Windows x64 binary is **Freecell Solver 6.6.0**. Its official
+source is <https://fc-solve.shlomifish.org/> (archive
+`freecell-solver-6.6.0-win64.msi` on the SourceForge project `fc-solve`).
+The SHA-256 hashes are:
 
-| Fichier | SHA-256 |
+| File | SHA-256 |
 |---|---|
 | `vendor/fc-solve/fc-solve.exe` | `B96BF234F1D86FDAF22C9D5164F225BFE89F7E142C0D4B58608C94BBD2618205` |
 | `vendor/fc-solve/libfreecell-solver.dll` | `DD7C159531577A0446AAE2301FA5EA560332E2A5EB8E43DEF356D9B9D33BC932` |
 
-Vérification : `Get-FileHash .\vendor\fc-solve\fc-solve.exe -Algorithm SHA256`.
-La licence MIT/Expat complète est dans `vendor/fc-solve/COPYING` ; les
-détails de provenance sont aussi dans `vendor/fc-solve/README.md`.
+Verification: `Get-FileHash .\vendor\fc-solve\fc-solve.exe -Algorithm SHA256`.
+The full MIT/Expat license is in `vendor/fc-solve/COPYING`; provenance details
+are also in `vendor/fc-solve/README.md`.
 
-> **Note importante** : le solveur renvoie *une* solution valide, pas
-> nécessairement la plus courte. Il n'existe pas une « meilleure stratégie »
-> unique au FreeCell. La valeur pédagogique vient du module d'analyse par
-> règles (`coach/`), pas du solveur seul.
-
----
-
-## Ce que fait l'application
-
-- **Application de bureau** : fenêtre native 1280×800 (minimum 1024×700),
-  serveur local sur port libre, une seule instance, arrêt propre du serveur
-  et du travailleur à la fermeture. Repli navigateur si WebView2 manque.
-- **Donnes vérifiées** : aucune donne n'est proposée sans une solution
-  rejouée par le moteur. La donne Microsoft n° 11982, insoluble, est refusée.
-- **Générateur Microsoft** compatible (n° 1 à 1 000 000) et générateur
-  aléatoire à graine 64 bits reproductible.
-- **Réservoir** SQLite pré-généré : l'utilisateur ne subit pas le temps du
-  solveur. Un travailleur de fond maintient un objectif de 50 donnes par
-  niveau (configurable).
-- **Difficulté** calculée à partir du nombre minimal de cellules libres, de
-  l'effort du solveur, de la profondeur des As/2 et de la longueur de la
-  solution.
-- **Coach** : plan de jeu en 3 à 6 points, analyse structurée, indices léger /
-  moyen / complet, explication de chaque coup de la solution.
-- **Point de non-retour** : vérification asynchrone après chaque coup. Si
-  fc-solve prouve l'insolubilité, une alerte propose de revenir au dernier
-  coup sûr. Un délai dépassé n'est jamais présenté comme une preuve : il
-  donne seulement une « Analyse incertaine » discrète. Une position importée
-  incertaine peut être jouée, mais l'alerte reste désactivée tant qu'elle
-  n'est pas prouvée insoluble.
-- **Mode sans filet** : aucune alerte en cours de partie.
-- **Apprentissage** : 9 leçons progressives avec quiz, positions commentées et
-  donne d'application, déblocage séquentiel.
-- **Progression** : victoires par niveau, temps moyen, indices, erreurs
-  fréquentes, niveau suggéré (montée après 5 victoires sur 6 sans indice
-  complet, descente après 3 abandons consécutifs).
-- **Annuler / rétablir illimités**, recommencer, démonstration de la solution
-  pas à pas, glisser-déposer et clic-clic, raccourcis clavier.
-- **Variantes 4, 3, 2, 1 ou 0 cellule** : le réservoir filtre les donnes dont
-  le minimum de cellules est compatible ; l'interface et le solveur changent
-  de capacité en conséquence.
-- **Import de position** : collez un `state_text` ou un `position_code`,
-  vérification de solvabilité, puis partie libre. Le bouton « Copier la
-  position » de l'onglet Analyse facilite le partage.
-- **Thèmes clair/sombre**, animations désactivables, vitesse de démonstration.
+> **Important note**: the solver returns *one* valid solution, not
+> necessarily the shortest one. There is no single "best strategy" in
+> FreeCell. The teaching value comes from the rule-based analysis module
+> (`coach/`), not from the solver alone.
 
 ---
 
-## Utilisation
+## What the application does
 
-Voir le **[manuel d'utilisation](MANUEL.md)** pour le détail de l'interface,
-des raccourcis et des modes d'aide.
+- **Desktop application**: native 1280×800 window (minimum 1024×700), local
+  server on a free port, single instance, clean shutdown of the server and
+  worker on close. Browser fallback when WebView2 is missing.
+- **Verified deals**: no deal is offered without a solution replayed by the
+  engine. Microsoft deal #11982, which is unsolvable, is refused.
+- **Compatible Microsoft generator** (deals 1 to 1,000,000) and a
+  reproducible 64-bit-seeded random generator.
+- **Pre-generated SQLite pool**: the user does not wait for the solver.
+  A background worker maintains a target of 50 deals per level
+  (configurable).
+- **Difficulty** computed from the minimum number of free cells, solver
+  effort, depth of Aces/2s and solution length.
+- **Coach**: a 3-to-6-point game plan, structured analysis, light / medium /
+  full hints, an explanation for every move in the solution.
+- **Point of no return**: asynchronous check after every move. If fc-solve
+  proves unsolvability, an alert offers to go back to the last safe move.
+  A timeout is never presented as proof: it only gives a discreet
+  "Uncertain analysis". An uncertain imported position can be played, but the
+  alert stays disabled until it is proven unsolvable.
+- **No-net mode**: no alerts during the game.
+- **Learning**: 9 progressive lessons with quizzes, annotated positions and a
+  practice deal, unlocked sequentially.
+- **Progress**: wins by level, average time, hints, common mistakes,
+  suggested level (move up after 5 wins out of 6 without a full hint, move
+  down after 3 consecutive abandonments).
+- **Unlimited undo / redo**, restart, step-by-step solution walkthrough,
+  drag-and-drop and click-click, keyboard shortcuts.
+- **Variants with 4, 3, 2, 1 or 0 cells**: the pool filters deals whose
+  minimum cell count is compatible; the interface and the solver change
+  capacity accordingly.
+- **Position import**: paste a `state_text` or a `position_code`, check
+  solvability, then play a free game. The "Copy position" button in the
+  Analysis tab makes sharing easy.
+- **Light/dark themes**, animations can be disabled, walkthrough speed.
 
-Raccourcis principaux :
+---
 
-| Raccourci | Action |
+## Usage
+
+See the **[user manual](MANUAL.md)** for details on the interface, shortcuts
+and help modes.
+
+Main shortcuts:
+
+| Shortcut | Action |
 |---|---|
-| `Ctrl+Z` | Annuler |
-| `Ctrl+Y` / `Ctrl+Shift+Z` | Rétablir |
-| `H` | Indice (niveau par défaut) |
-| `N` | Nouvelle donne |
-| `Échap` | Fermer / désélectionner |
-| `←` / `→` | Coup précédent / suivant en démonstration |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Y` / `Ctrl+Shift+Z` | Redo |
+| `H` | Hint (default level) |
+| `N` | New deal |
+| `Esc` | Close / deselect |
+| `←` / `→` | Previous / next move in the walkthrough |
 
 ---
 
@@ -190,108 +186,105 @@ Raccourcis principaux :
 
 ```text
 .
-├── desktop.py              # mode bureau : Flask en thread + pywebview
-├── app.py                  # Flask : pages et API JSON (mode navigateur)
-├── config.py               # paramètres, .env, journalisation
-├── FreeCellCoach.spec      # recette PyInstaller onedir
-├── build.ps1               # tests + construction de l'exécutable
-├── assets/                 # icône .ico de l'application
-├── game_service.py         # sessions, coups, coach, vérification asynchrone
+├── desktop.py              # desktop mode: Flask in a thread + pywebview
+├── app.py                  # Flask: pages and JSON API (browser mode)
+├── config.py               # settings, .env, logging
+├── FreeCellCoach.spec      # PyInstaller onedir recipe
+├── build.ps1               # tests + executable build
+├── assets/                 # application .ico icon
+├── game_service.py         # sessions, moves, coach, asynchronous checks
 ├── engine/
-│   ├── cards.py             # cartes, couleurs, notation
-│   ├── state.py             # état immuable + hash canonique
-│   ├── rules.py             # coups légaux, supermove, auto-play, décomposition
-│   └── deals.py             # générateur Microsoft et aléatoire
+│   ├── cards.py             # cards, suits, notation
+│   ├── state.py             # immutable state + canonical hash
+│   ├── rules.py             # legal moves, supermove, auto-play, decomposition
+│   └── deals.py             # Microsoft and random generators
 ├── solver/
-│   ├── solver.py            # solveur Python (DFS ordonné + best-first)
-│   ├── fcsolve.py           # adaptateur fc-solve, parsing et rejeu
-│   ├── heuristics.py        # évaluations et ordonnancement
-│   └── difficulty.py        # score et niveaux 1–5
+│   ├── solver.py            # Python solver (ordered DFS + best-first)
+│   ├── fcsolve.py           # fc-solve adapter, parsing and replay
+│   ├── heuristics.py        # evaluations and move ordering
+│   └── difficulty.py        # score and levels 1–5
 ├── coach/
-│   ├── analyzer.py          # rapport de position
-│   ├── plan.py              # plan global
-│   ├── explainer.py         # étiquettes et explications
-│   ├── mistakes.py          # erreurs et point de non-retour
-│   ├── summary.py           # bilan de fin de partie
-│   ├── lessons.py           # parcours et progression
-│   ├── narration.py         # narration OpenRouter optionnelle
-│   └── texts_fr.py          # tous les textes affichés
-├── workers/deal_pool.py     # réservoir et travailleur de fond
+│   ├── analyzer.py          # position report
+│   ├── plan.py              # overall plan
+│   ├── explainer.py         # labels and explanations
+│   ├── mistakes.py          # mistakes and point of no return
+│   ├── summary.py           # end-of-game summary
+│   ├── lessons.py           # learning path and progress
+│   ├── narration.py         # optional OpenRouter narration
+│   └── texts.py             # all displayed texts
+├── workers/deal_pool.py     # deal pool and background worker
 ├── db/
-│   ├── schema.sql            # schéma baseline (user_version = 1)
-│   ├── migrator.py           # migrations, sauvegardes, contrôle de version
-│   ├── migrations/            # futures migrations 002_..., 003_...
+│   ├── schema.sql            # baseline schema (user_version = 1)
+│   ├── migrator.py           # migrations, backups, version checks
+│   ├── migrations/            # future migrations 002_..., 003_...
 │   └── repository.py
-├── lessons/                 # 9 leçons JSON
-├── static/                  # CSS, JS, cartes SVG/PNG et crédits
+├── lessons/                 # 9 JSON lessons
+├── static/                  # CSS, JS, SVG/PNG cards and credits
 ├── templates/
-├── tests/                   # tests pytest
-├── vendor/fc-solve/         # binaire Windows + licence MIT/Expat
-├── data/seed/freecell_seed.db # base de départ suivie, lecture seule
-└── data/freecell.db           # base de travail locale, ignorée par Git
+├── tests/                   # pytest suite
+├── vendor/fc-solve/         # Windows binary + MIT/Expat license
+├── data/seed/freecell_seed.db # tracked seed database, read-only
+└── data/freecell.db           # local working database, ignored by Git
 ```
 
-### Structure du dépôt
+### Repository structure
 
 ```text
-assets/       icône de l'application
-coach/        analyse, plan, explications, erreurs, leçons
-data/         seed suivie, calibration ; base de travail ignorée
-db/           schéma, migrateur, migrations et accès SQLite
-docs/         captures, benchmarks et manuel illustré
-engine/       cartes, état, règles et générateur de donnes
-lessons/      neuf leçons JSON
-solver/       solveur Python, adaptateur fc-solve et difficulté
-static/       CSS, JS, cartes et ressources web
-templates/    pages HTML Flask
-tests/        suite pytest
-tools/        import, calibration, benchmarks et reclassement
-vendor/       binaire fc-solve et licences
-workers/      réservoir et travailleur de fond
+assets/       application icon
+coach/        analysis, plan, explanations, mistakes, lessons
+data/         tracked seed, calibration; working database ignored
+db/           schema, migrator, migrations and SQLite access
+docs/         screenshots, benchmarks and illustrated manual
+engine/       cards, state, rules and deal generator
+lessons/      nine JSON lessons
+solver/       Python solver, fc-solve adapter and difficulty
+static/       CSS, JS, cards and web assets
+templates/    Flask HTML pages
+tests/        pytest suite
+tools/        import, calibration, benchmarks and reclassification
+vendor/       fc-solve binary and licenses
+workers/      deal pool and background worker
 ```
 
-### Le hash canonique
+### The canonical hash
 
-`State.canonical_key()` trie les colonnes et les cellules libres. Deux
-positions identiques à une permutation près partagent donc la même clé, ce
-qui réduit fortement l'espace de recherche et permet au solveur de fusionner
-les symétries.
+`State.canonical_key()` sorts columns and free cells. Two identical positions
+up to a permutation therefore share the same key, which greatly reduces the
+search space and lets the solver merge symmetries.
 
 ### Supermove
 
-Capacité : `(1 + cellules vides) × 2^(colonnes vides)`. Si la destination est
-une colonne vide, elle ne compte pas dans les colonnes vides disponibles. Un
-supermove peut être décomposé en coups unitaires réels pour l'animation, avec
-parking temporaire ; si les ressources ne le permettent pas, l'animation le
-montre en bloc.
+Capacity: `(1 + empty cells) × 2^(empty columns)`. If the destination is an
+empty column, it does not count among the available empty columns. A supermove
+can be decomposed into real unit moves for the animation, with temporary
+parking; if resources do not allow it, the animation shows it as a block.
 
-### Auto-play sécuritaire
+### Safe auto-play
 
-Les As et les 2 montent toujours. Pour un rang R ≥ 3, la montée est
-automatique seulement si les deux cartes de rang R‑1 de couleur opposée sont
-déjà en fondation.
+Aces and 2s always move up. For a rank R ≥ 3, the move is automatic only if
+both rank R‑1 cards of the opposite color are already on the foundations.
 
 ---
 
-## Calcul de la difficulté
+## Difficulty calculation
 
-Le module `solver/difficulty.py` détermine d'abord :
+The `solver/difficulty.py` module first determines:
 
-1. le **minimum de cellules libres** avec lequel la donne reste soluble :
-   on teste 1, 2 puis 3 cellules ; la variante 0 n'est testée que si la
-   variante 1 est soluble (une donne soluble avec 0 cellule l'est aussi
-   avec 1) ; si aucune variante 1–3 ne passe, on retient 4 ;
-2. l'effort du solveur sur la variante standard à 4 cellules ;
-3. la profondeur des cartes basses via `coach/analyzer.py` ;
-4. la longueur de la solution trouvée.
+1. the **minimum number of free cells** with which the deal remains solvable:
+   1, 2 and then 3 cells are tested; variant 0 is only tested if the 1-cell
+   variant is solvable (a deal solvable with 0 cells is also solvable with
+   1); if no variant from 1 to 3 succeeds, 4 is kept;
+2. solver effort on the standard 4-cell variant;
+3. the depth of low cards through `coach/analyzer.py`;
+4. the length of the found solution.
 
-### Formule exacte du score
+### Exact score formula
 
 ```text
-base    = 0   si min_freecells ∈ {0, 1}
-          25  si min_freecells = 2
-          50  si min_freecells = 3
-          76  si min_freecells = 4
+base    = 0   if min_freecells ∈ {0, 1}
+          25  if min_freecells = 2
+          50  if min_freecells = 3
+          76  if min_freecells = 4
 
 effort  = min(18, log10(max(1, expanded)) × 3.5)
 percentile = (L + E/2) / N
@@ -301,112 +294,109 @@ length  = min(8, max(0, (solution_length - 100) / 15))
 score   = min(100, base + effort + buried + length)
 ```
 
-- `expanded` : nombre d'états développés par le solveur à 4 cellules
+- `expanded`: number of states expanded by the solver with 4 cells
   (`SolveStats.expanded`).
-- `buried_score` : somme, pour chaque As et chaque 2 hors fondation, du
-  nombre de cartes posées au-dessus de lui. Une carte en cellule libre a une
-  profondeur de 0.
-- `percentile` : rang percentile empirique du `buried_score` brut dans la
-  distribution de référence des 1 000 donnes Microsoft
-  (`data/calibration_1000.json`). `L` est le nombre de valeurs de référence
-  **strictement inférieures**, `E` le nombre de valeurs **égales** et `N` la
-  taille de la référence (1 000). Les égalités partagent donc le même rang.
-  Le fichier est lu une seule fois par processus ; s'il manque, le code
-  retombe sur l'ancienne échelle linéaire `raw / 30`, plafonnée à 1.
-- `solution_length` : nombre de coups de la solution de référence.
-- Le score brut peut atteindre 114 ; il est **borné à 100**. Chaque terme est
-  lui-même plafonné, ce qui évite qu'un seul critère explose.
+- `buried_score`: sum, for each Ace and each 2 outside the foundations, of
+  the number of cards placed above it. A card in a free cell has depth 0.
+- `percentile`: empirical percentile rank of the raw `buried_score` in the
+  reference distribution of 1,000 Microsoft deals
+  (`data/calibration_1000.json`). `L` is the number of **strictly lower**
+  reference values, `E` the number of **equal** values and `N` the reference
+  size (1,000). Ties therefore share the same rank. The file is read once per
+  process; if it is missing, the code falls back to the old linear scale
+  `raw / 30`, capped at 1.
+- `solution_length`: number of moves in the reference solution.
+- The raw score can reach 114; it is **capped at 100**. Each term is itself
+  capped, which prevents a single criterion from exploding.
 
-La normalisation par percentile remplace l'ancien `min(12, buried_score ×
-1,2)`, qui était presque toujours saturé à 12. `buried` discrimine désormais
-les donnes de même `min_freecells` : son écart-type passe de 0,04 à 3,46,
-avec une moyenne de 6,00. À l'intérieur des paliers 1 à 3 cellules, son
-écart-type reste compris entre 3,3 et 3,6.
+Percentile normalization replaces the old `min(12, buried_score × 1.2)`,
+which was almost always saturated at 12. `buried` now discriminates deals
+with the same `min_freecells`: its standard deviation goes from 0.04 to 3.46,
+with a mean of 6.00. Within the 1-to-3-cell tiers, its standard deviation
+stays between 3.3 and 3.6.
 
-### Normalisation et poids relatif
+### Normalization and relative weight
 
-| Composante | Plage de calcul | Plafond | Moyenne observée | Écart-type observé |
+| Component | Calculation range | Cap | Observed mean | Observed std. dev. |
 |---|---:|---:|---:|---:|
-| `base` (cellules) | 0–76 | 76 | 26,62 | 17,44 |
-| `effort` (états) | 0–∞ → 18 | 18 | 10,05 | 2,63 |
-| `buried` (percentile) | 0–12 | 12 | 6,00 | 3,46 |
-| `length` (coups) | 0–8 | 8 | 1,00 | 0,81 |
+| `base` (cells) | 0–76 | 76 | 26.62 | 17.44 |
+| `effort` (states) | 0–∞ → 18 | 18 | 10.05 | 2.63 |
+| `buried` (percentile) | 0–12 | 12 | 6.00 | 3.46 |
+| `length` (moves) | 0–8 | 8 | 1.00 | 0.81 |
 
-Le percentile brut a lui-même une moyenne de 0,500 et un écart-type de 0,288.
-Le score global, borné à 100, a une moyenne de **43,66** et un écart-type de
-**19,22** sur ces 1 000 donnes.
+The raw percentile itself has a mean of 0.500 and a standard deviation of
+0.288. The overall score, capped at 100, has a mean of **43.66** and a
+standard deviation of **19.22** over these 1,000 deals.
 
-Poids nominal : `base` varie sur **76 points**, `effort` sur **18 points**,
-soit un rapport maximal d'environ **4,2:1** en faveur du nombre minimal de
-cellules. Sur l'échantillon, le rapport des écarts-types est encore plus
-marqué (17,44 contre 2,63, soit environ 6,6:1). **Le minimum de cellules
-reste donc la composante dominante** ; aucun avertissement inverse n'est
-nécessaire.
+Nominal weight: `base` varies over **76 points**, `effort` over **18 points**,
+a maximum ratio of about **4.2:1** in favor of the minimum cell count. On the
+sample, the standard-deviation ratio is even more marked (17.44 vs 2.63, about
+6.6:1). **The minimum cell count therefore remains the dominant component**;
+no inverse warning is needed.
 
-Corrélations sur les 1 000 donnes Microsoft (`data/calibration_1000.json`,
-n = 1000) :
+Correlations over the 1,000 Microsoft deals (`data/calibration_1000.json`,
+n = 1000):
 
-| Mesure | Valeur |
+| Measure | Value |
 |---|---:|
-| Pearson score ↔ `min_freecells` | **0,9649** |
-| Spearman score ↔ `min_freecells` | 0,8956 |
-| R² régression score ~ `min_freecells` | **0,9311** |
-| Pearson score ↔ `log10(expanded)` | 0,3374 |
-| R² régression score ~ `log10(expanded)` | 0,1138 |
+| Pearson score ↔ `min_freecells` | **0.9649** |
+| Spearman score ↔ `min_freecells` | 0.8956 |
+| R² regression score ~ `min_freecells` | **0.9311** |
+| Pearson score ↔ `log10(expanded)` | 0.3374 |
+| R² regression score ~ `log10(expanded)` | 0.1138 |
 
-Corrélations avec les composantes du score : `base` 0,968 ; `buried` 0,369 ;
-`effort` 0,338 ; `length` 0,257. `buried` apporte donc un signal supérieur à
-l'effort du solveur, sans remettre en cause la primauté de `base`.
+Correlations with score components: `base` 0.968; `buried` 0.369;
+`effort` 0.338; `length` 0.257. `buried` therefore provides a stronger signal
+than solver effort, without challenging the primacy of `base`.
 
-Le Spearman est plus bas que le Pearson parce que `min_freecells` est une
-variable discrète à cinq valeurs et que les scores restent structurés en
-bandes. Le minimum de cellules demeure le facteur principal.
+Spearman is lower than Pearson because `min_freecells` is a discrete variable
+with five values and scores remain structured in bands. The minimum cell count
+remains the main factor.
 
-| `min_freecells` | Nombre de donnes | Score moyen | Écart-type |
+| `min_freecells` | Number of deals | Mean score | Std. dev. |
 |---:|---:|---:|---:|
-| 0 | 2 | 20,88 | 4,51 |
-| 1 | 193 | 15,13 | 4,93 |
-| 2 | 563 | 41,99 | 4,91 |
-| 3 | 225 | 68,56 | 4,65 |
-| 4 | 17 | 96,06 | 3,54 |
+| 0 | 2 | 20.88 | 4.51 |
+| 1 | 193 | 15.13 | 4.93 |
+| 2 | 563 | 41.99 | 4.91 |
+| 3 | 225 | 68.56 | 4.65 |
+| 4 | 17 | 96.06 | 3.54 |
 
-Deux remarques honnêtes :
+Two honest remarks:
 
-- `buried` n'est plus saturé, mais il reste **secondaire** face à `base` :
-  il sert surtout à départager des donnes d'un même palier de cellules ;
-- le terme `length` ne s'active qu'au-delà de 100 coups et reste donc
-  marginal sur la majorité des donnes.
+- `buried` is no longer saturated, but it remains **secondary** compared with
+  `base`: it mainly helps separate deals within the same cell tier;
+- the `length` term only activates beyond 100 moves and therefore remains
+  marginal on the majority of deals.
 
-### Seuils calibrés
+### Calibrated thresholds
 
-Calibration complète sur les **1 000 donnes Microsoft** (score strictement
-inférieur) :
+Full calibration over the **1,000 Microsoft deals** (strictly lower score):
 
-| Niveau | Score |
+| Level | Score |
 |---|---:|
-| 1 — Débutant | `< 32,3616` |
-| 2 — Intermédiaire | `< 41,3956` |
-| 3 — Confirmé | `< 48,0506` |
-| 4 — Avancé | `< 70,3259` |
-| 5 — Expert | `≥ 70,3259` |
+| 1 — Beginner | `< 32.3616` |
+| 2 — Intermediate | `< 41.3956` |
+| 3 — Skilled | `< 48.0506` |
+| 4 — Advanced | `< 70.3259` |
+| 5 — Expert | `≥ 70.3259` |
 
-Chaque seuil est le **mi-point exact** entre les deux scores encadrant les
-rangs cumulés 200, 450, 700 et 900. Les valeurs sont conservées avec quatre
-décimales : arrondir à deux décimales déplacerait les donnes situées à moins
-de 0,005 d'un seuil et casserait la répartition cible.
+Each threshold is the **exact midpoint** between the two scores surrounding
+cumulative ranks 200, 450, 700 and 900. Values are kept with four decimals:
+rounding to two decimals would move deals located less than 0.005 from a
+threshold and break the target distribution.
 
-Répartition obtenue : **200 / 250 / 250 / 200 / 100** donnes, soit exactement
-**20 / 25 / 25 / 20 / 10 %**. Les données détaillées sont dans
-`data/calibration_1000.json`, y compris les scores/composantes par donne et
-les anciennes valeurs sous `score_v1` / `level_v1`.
+Resulting distribution: **200 / 250 / 250 / 200 / 100** deals, i.e. exactly
+**20 / 25 / 25 / 20 / 10 %**. Detailed data is in
+`data/calibration_1000.json`, including per-deal scores/components and the old
+values under `score_v1` / `level_v1`.
 
-Le minimum de cellules reste le facteur dominant, mais le score composite
-peut promouvoir une donne à 3 cellules très exigeante en Expert. Les niveaux
-4 et 5 restent plus rares dans le réservoir courant : le travailleur de fond
-continue à les générer. La base fournie contient 85 donnes reclassées :
-**18 / 21 / 21 / 18 / 7** (débutant à expert).
+The minimum cell count remains the dominant factor, but the composite score
+can promote a very demanding 3-cell deal to Expert. Levels 4 and 5 remain
+rarer in the current pool: the background worker keeps generating them. The
+bundled database contains 85 reclassified deals: **18 / 21 / 21 / 18 / 7**
+(beginner to expert).
 
-Pour recalculer les seuils et reclasser la base :
+To recompute thresholds and reclassify the database:
 
 ```bash
 python tools/calibrate_difficulty.py --count 1000 --start 1 --jobs 3 \
@@ -414,24 +404,23 @@ python tools/calibrate_difficulty.py --count 1000 --start 1 --jobs 3 \
 python tools/relevel_deals.py --db data/freecell.db
 ```
 
-`relevel_deals.py` ne relance pas le solveur : il relit les features brutes
-déjà stockées (`min_freecells`, `solver_expanded`, `buried_score`,
-`solution_length`) et recalcule `difficulty_score`, les composantes et le
-niveau avec la formule courante.
+`relevel_deals.py` does not rerun the solver: it reads the raw features
+already stored (`min_freecells`, `solver_expanded`, `buried_score`,
+`solution_length`) and recomputes `difficulty_score`, the components and the
+level with the current formula.
 
 ---
 
-## Import d'une position
+## Importing a position
 
-L'onglet **Importer** de la fenêtre de nouvelle donne accepte un `state_text`
-(JSON) ou un `position_code`. La position doit contenir les 52 cartes
-(plateau + fondations). Le solveur vérifie qu'elle est soluble avant de
-créer la partie. Une position **prouvée insoluble** est toujours refusée.
-Si le solveur dépasse son délai, l'interface propose le bouton
-**« Jouer quand même (solvabilité incertaine) »** : la partie démarre alors
-avec le statut `unknown_timeout`, et l'alerte « point de non-retour » reste
-désactivée tant que la position n'a pas été prouvée insoluble. Une
-confirmation est requise via `allow_uncertain=1` dans l'API.
+The **Import** tab of the new-deal window accepts a `state_text` (JSON) or a
+`position_code`. The position must contain all 52 cards (board + foundations).
+The solver checks that it is solvable before creating the game. A position
+**proven unsolvable** is always refused. If the solver exceeds its time limit,
+the interface offers the **"Play anyway (uncertain solvability)"** button: the
+game then starts with the `unknown_timeout` status, and the "point of no
+return" alert stays disabled until the position has been proven unsolvable.
+A confirmation is required via `allow_uncertain=1` in the API.
 
 ```bash
 curl -X POST http://127.0.0.1:5000/api/game/import \
@@ -439,121 +428,118 @@ curl -X POST http://127.0.0.1:5000/api/game/import \
   -d '{"state_text":"...","auto_play":1,"no_net":0}'
 ```
 
-Le bouton **Copier la position** de l'onglet Analyse appelle
-`/api/position/export` et copie le `state_text` dans le presse-papiers.
+The **Copy position** button in the Analysis tab calls
+`/api/position/export` and copies the `state_text` to the clipboard.
 
-## Latence du coach
+## Coach latency
 
-Mesure du 29 octobre 2026 sur 50 positions **déviées** (aucune dans le cache
-de solution initiale) :
+Measurement on October 29, 2026 over 50 **deviated** positions (none in the
+initial solution cache):
 
-| Appel | p50 | p95 | max | < 2 s |
+| Call | p50 | p95 | max | < 2 s |
 |---|---:|---:|---:|---:|
-| `POST /api/hint` | 443 ms | 1 291 ms | 1 711 ms | **100 %** |
-| `POST /api/check` | 456 ms | 1 307 ms | 1 813 ms | **100 %** |
+| `POST /api/hint` | 443 ms | 1,291 ms | 1,711 ms | **100%** |
+| `POST /api/check` | 456 ms | 1,307 ms | 1,813 ms | **100%** |
 
-Les 50 appels de chaque endpoint sont sous la cible de 2 secondes. Les
-latences sont journalisées dans `data/freecell_coach.log` avec le champ
-`cache=hit/miss` ; le détail est dans
-`docs/benchmarks/latency_benchmark.json`. Le benchmark est rejouable avec :
+All 50 calls to each endpoint are under the 2-second target. Latencies are
+logged in `data/freecell_coach.log` with the `cache=hit/miss` field; details
+are in `docs/benchmarks/latency_benchmark.json`. The benchmark can be replayed
+with:
 
 ```bash
 python tools/benchmark_latency.py --positions 50
 ```
 
-## Réservoir de donnes
+## Deal pool
 
 ```bash
-# Pré-remplir 5 donnes par niveau dans la base par défaut
+# Pre-fill 5 deals per level in the default database
 python -m workers.deal_pool --target 5 --max-seconds 1800
 
-# Niveaux choisis, base explicite
+# Selected levels, explicit database
 python -m workers.deal_pool --target 10 --levels 1,2,3 --db data/freecell.db
 ```
 
-En fonctionnement normal, `app.py` démarre `DealPool` en thread daemon : il
-complète le réservoir sans bloquer les requêtes. `GET /api/pool` expose l'état
-du réservoir.
+In normal operation, `app.py` starts `DealPool` as a daemon thread: it fills
+the pool without blocking requests. `GET /api/pool` exposes the pool status.
 
 ---
 
-## Migrations SQLite
+## SQLite migrations
 
-Le schéma est versionné par `PRAGMA user_version`. La version de base est
-**1** (`db/schema.sql`). Le migrateur `db/migrator.py` est exécuté par
-`Database.init_schema()` au démarrage de l'application.
+The schema is versioned by `PRAGMA user_version`. The baseline version is
+**1** (`db/schema.sql`). The migrator `db/migrator.py` is run by
+`Database.init_schema()` when the application starts.
 
-- Les migrations futures vont dans `db/migrations/` et sont nommées
+- Future migrations go in `db/migrations/` and are named
   `002_description.sql`, `003_description.sql`, etc.
-- Chaque fichier est appliqué dans **sa propre transaction**, avec la mise à
-  jour de `PRAGMA user_version` dans la même transaction.
-- Un fichier de migration ne doit pas contenir `BEGIN` ni `COMMIT`.
-- Avant la première migration d'une série, la base est sauvegardée dans
-  `%APPDATA%\FreeCellCoach\freecell.db.bak-AAAAMMJJ-HHMMSS` (3 sauvegardes
-  conservées).
-- Si `user_version` est supérieure à la version connue de l'application, le
-  démarrage est refusé **sans aucune écriture**, avec un message explicite.
-- Au démarrage du mode bureau, les donnes absentes de la base seed sont
-  fusionnées par `deal_key` (source + numéro Microsoft ou graine). Les donnes
-  existantes, les parties, les coups et les statistiques ne sont pas modifiés.
+- Each file is applied in **its own transaction**, with `PRAGMA user_version`
+  updated in the same transaction.
+- A migration file must not contain `BEGIN` or `COMMIT`.
+- Before the first migration of a series, the database is backed up to
+  `%APPDATA%\FreeCellCoach\freecell.db.bak-YYYYMMDD-HHMMSS` (3 backups kept).
+- If `user_version` is higher than the version known by the application,
+  startup is refused **without any write**, with an explicit message.
+- When desktop mode starts, deals missing from the seed database are merged by
+  `deal_key` (source + Microsoft number or seed). Existing deals, games,
+  moves and statistics are not modified.
 
-À ce jour, le schéma courant est la version **1** : `db/migrations/` contient
-la procédure et accueillera les fichiers `002_...` lors de la prochaine
-évolution.
+As of today, the current schema is version **1**: `db/migrations/` contains
+the procedure and will receive `002_...` files in the next evolution.
 
-### Ajouter une migration
+### Adding a migration
 
-1. Créer le fichier suivant dans `db/migrations/`, par exemple
-   `002_ajout_colonne_exemple.sql` :
+1. Create the next file in `db/migrations/`, for example
+   `002_add_example_column.sql`:
 
    ```sql
-   ALTER TABLE deals ADD COLUMN exemple TEXT;
+   ALTER TABLE deals ADD COLUMN example TEXT;
    ```
 
-2. Tester la migration sur une copie de base et lancer la suite de tests :
+2. Test the migration on a database copy and run the test suite:
 
    ```bash
    python -m pytest -q
    ```
 
-3. Redémarrer l'application : la migration est appliquée automatiquement et
-   une sauvegarde est créée avant l'opération.
+3. Restart the application: the migration is applied automatically and a
+   backup is created before the operation.
 
-   Pour migrer explicitement une base de développement :
+   To migrate a development database explicitly:
 
    ```bash
    python -c "from db.repository import Database; Database('data/freecell.db').init_schema()"
    ```
 
-Le détail des conventions est aussi dans `db/migrations/README.md`.
+The detailed conventions are also in `db/migrations/README.md`.
 
 ---
 
-## API Flask (principales routes)
+## Flask API (main routes)
 
-| Méthode | Route | Rôle |
+| Method | Route | Purpose |
 |---|---|---|
-| GET | `/api/deal/new?level=3&cells=4` | Nouvelle donne du réservoir |
-| GET | `/api/deal/ms/<n>` | Donne Microsoft précise (`cells` optionnel) |
-| GET | `/api/deal/random?seed=...` | Donne aléatoire reproductible |
-| POST | `/api/move` | Valide un coup et renvoie l'état + auto-play |
-| POST | `/api/hint` | Indice `light`, `medium` ou `full` |
-| POST | `/api/analyze` | Rapport d'analyse + plan (session ou position) |
-| GET/POST | `/api/check` | Vérification de solvabilité (session ou position) |
-| GET | `/api/solution/<deal_id>` | Solution expliquée d'une donne |
-| GET | `/api/solution?game_id=...` | Solution expliquée de la position courante |
-| POST | `/api/undo`, `/api/redo`, `/api/restart`, `/api/last-safe` | Historique de session |
-| GET | `/api/stats` | Tableau de bord |
-| GET | `/api/lessons` | Parcours et progression |
-| POST | `/api/lessons/<id>/submit` | Correction du quiz et déblocage |
-| POST | `/api/game/import` | Lancer une partie libre depuis une position vérifiée |
-| POST | `/api/position/import` | Analyse d'une position partagée |
-| POST | `/api/position/export` | Exporter la position courante (`state_text`, `position_code`) |
-| POST | `/api/narration` | Reformulation IA optionnelle (OpenRouter) |
-| GET | `/api/health` | Diagnostic solveur / réservoir / version |
+| GET | `/api/deal/new?level=3&cells=4` | New deal from the pool |
+| GET | `/api/deal/ms/<n>` | Specific Microsoft deal (optional `cells`) |
+| GET | `/api/deal/random?seed=...` | Reproducible random deal |
+| POST | `/api/move` | Validate a move and return state + auto-play |
+| POST | `/api/hint` | `light`, `medium` or `full` hint |
+| POST | `/api/analyze` | Analysis report + plan (session or position) |
+| GET/POST | `/api/check` | Solvability check (session or position) |
+| GET | `/api/solution/<deal_id>` | Explained solution for a deal |
+| GET | `/api/solution?game_id=...` | Explained solution for the current position |
+| POST | `/api/undo`, `/api/redo`, `/api/restart`, `/api/last-safe` | Session history |
+| GET | `/api/stats` | Dashboard |
+| GET | `/api/lessons` | Learning path and progress |
+| POST | `/api/lessons/<id>/submit` | Quiz grading and unlocking |
+| POST | `/api/game/import` | Start a free game from a verified position |
+| POST | `/api/position/import` | Analyze a shared position |
+| POST | `/api/position/export` | Export the current position (`state_text`, `position_code`) |
+| POST | `/api/narration` | Optional AI rephrasing (OpenRouter) |
+| GET | `/api/health` | Solver / pool / version diagnostics |
 
-Le client n'est jamais la source de vérité : chaque coup est revalidé par le
-moteur côté serveur.
+The client is never the source of truth: every move is revalidated by the
+server-side engine.
 
 ---
 
@@ -563,39 +549,37 @@ moteur côté serveur.
 pytest
 ```
 
-Les tests couvrent les règles, le supermove, l'auto-play, le générateur
-Microsoft (vecteur de la donne #1), le hash canonique, le solveur, le rejeu
-intégral d'une solution, le coach, les leçons, la base, l'API, le serveur
-Flask en thread et les chemins/copie de base du mode bureau.
+The tests cover the rules, supermove, auto-play, the Microsoft generator
+(deal #1 vector), the canonical hash, the solver, full solution replay, the
+coach, lessons, the database, the API, the threaded Flask server and desktop
+mode paths/database copying.
 
-Pour lancer la résolution des 100 premières donnes (plus long) :
+To run the first 100 deals (longer):
 
 ```bash
 RUN_SOLVER_RANGE=1 pytest tests/test_solver.py -q
 ```
 
-Pour le banc d'essai complet des 1 000 premières donnes :
+For the full benchmark of the first 1,000 deals:
 
 ```bash
 python tools/benchmark_solver.py --start 1 --count 1000 --time-limit 10
 ```
 
-Sans fc-solve, les tests d'intégration et de résolution complète sont
-ignorés ; les tests du moteur, du coach structurel, des leçons et de la base
-restent exécutés, ainsi que le test du solveur Python sur une position déjà
-gagnée.
+Without fc-solve, the integration and full-solve tests are skipped; engine,
+structural coach, lessons and database tests still run, as does the Python
+solver test on an already won position.
 
-Sur la machine de développement, le banc d'essai des 1 000 premières donnes
-Microsoft a résolu **1 000 / 1 000** donnes, avec un temps maximal de
-**1,46 s** par donne et un total d'environ 8 minutes 33 secondes. Les temps
-varient évidemment selon la machine.
+On the development machine, the benchmark of the first 1,000 Microsoft deals
+solved **1,000 / 1,000** deals, with a maximum time of **1.46 s** per deal and
+a total of about 8 minutes 33 seconds. Times obviously vary by machine.
 
 ---
 
-## Narration IA (optionnelle)
+## AI narration (optional)
 
-La narration est **désactivée par défaut**. Pour l'activer, renseignez dans
-`.env` :
+Narration is **disabled by default**. To enable it, set the following in
+`.env`:
 
 ```dotenv
 OPENROUTER_ENABLED=1
@@ -603,56 +587,55 @@ OPENROUTER_API_KEY=sk-or-...
 OPENROUTER_MODEL=openai/gpt-4o-mini
 ```
 
-Le contenu factuel (positions, plan, erreurs) vient toujours de
-`coach/analyzer.py` et `coach/plan.py`. L'IA ne fait que reformuler un rapport
-JSON ; elle ne décide jamais des coups.
+Factual content (positions, plan, mistakes) always comes from
+`coach/analyzer.py` and `coach/plan.py`. The AI only rephrases a JSON report;
+it never decides moves.
 
 ---
 
-## Données et vie privée
+## Data and privacy
 
-Tout est local : SQLite, fichiers de cartes SVG/PNG, solveur C. Aucun appel réseau n'est
-effectué si la narration IA est désactivée. Les préférences d'interface sont
-aussi stockées dans `localStorage`. En mode bureau, la base, les journaux et
-le stockage WebView sont regroupés dans `%APPDATA%\FreeCellCoach` ; le mode
-navigateur conserve ses données dans `data/`.
+Everything is local: SQLite, SVG/PNG card files, C solver. No network call is
+made if AI narration is disabled. Interface preferences are also stored in
+`localStorage`. In desktop mode, the database, logs and WebView storage are
+grouped in `%APPDATA%\FreeCellCoach`; browser mode keeps its data in `data/`.
 
 ---
 
-## Cartes et crédits
+## Cards and credits
 
-Les 52 cartes proviennent du projet **SVGCards** :
+The 52 cards come from the **SVGCards** project:
 
-- dépôt : <https://github.com/saulspatz/SVGCards> ;
-- commit : `f8df28774736ea2545fc8e7fb693eb55ce031945` ;
-- dossier : `Decks/Horizontal2/svgs` (index côte à côte, deux couleurs) ;
-- licence : **domaine public** ;
-- figures : **Byron Knoll**, domaine public.
+- repository: <https://github.com/saulspatz/SVGCards>;
+- commit: `f8df28774736ea2545fc8e7fb693eb55ce031945`;
+- folder: `Decks/Horizontal2/svgs` (side-by-side indices, two colors);
+- license: **public domain**;
+- figures: **Byron Knoll**, public domain.
 
-Le script reproductible `tools/import_cards.py` télécharge ce commit précis,
-renomme les fichiers aux codes du jeu (`clubAce` → `AC`, `heart10` → `TH`,
-etc.), localise les figures en français (`J` → `V`, `Q` → `D`, `K` → `R`),
-optimise les SVG avec scour (précision 6, transformations conservées), retire
-les attributs `width`/`height` de la racine `<svg>` pour que les cartes
-s'adaptent à leur conteneur, et exporte en PNG 420×630 les figures qui
-dépassent 250 Kio. Le manifeste `static/cards/formats.json` indique le format
-réellement utilisé par chaque carte ; `static/cards/CREDITS.md` contient les
-crédits complets. Le dos `static/cards/back.svg` reste le dessin original de
-FreeCell Coach.
+The reproducible `tools/import_cards.py` script downloads this exact commit,
+renames files to game codes (`clubAce` → `AC`, `heart10` → `TH`, etc.), keeps
+the English indices (J/Q/K), optimizes SVGs with scour (precision 6,
+transformations preserved), removes `width`/`height` from the root `<svg>` so
+cards adapt to their container, and exports to PNG 420×630 the figures that
+exceed 250 KiB. The `static/cards/formats.json` manifest records the format
+actually used by each card; `static/cards/CREDITS.md` contains the full
+credits. The back `static/cards/back.svg` remains the original FreeCell Coach
+artwork.
 
-Pour régénérer les cartes :
+To regenerate the cards:
 
 ```bash
 python tools/import_cards.py
-# ou depuis une copie locale :
-python tools/import_cards.py --source-dir /chemin/vers/SVGCards
+# or from a local copy:
+python tools/import_cards.py --source-dir /path/to/SVGCards
 ```
 
 ---
 
-## Licence et composants tiers
+## License and third-party components
 
-- Le code de FreeCell Coach est fourni dans ce dépôt pour l'usage du projet.
-- **Freecell Solver** (`vendor/fc-solve/`) est distribué sous licence
-  MIT/Expat ; voir `vendor/fc-solve/COPYING` et `vendor/fc-solve/AUTHORS`.
-- Les cartes sont documentées ci-dessus et dans `static/cards/CREDITS.md`.
+- **FreeCell Coach** is released under the **MIT license**; see the
+  [LICENSE](LICENSE) file.
+- **Freecell Solver** (`vendor/fc-solve/`) is distributed under the MIT/Expat
+  license; see `vendor/fc-solve/COPYING` and `vendor/fc-solve/AUTHORS`.
+- The cards are documented above and in `static/cards/CREDITS.md`.

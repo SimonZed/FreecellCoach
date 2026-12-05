@@ -1,0 +1,73 @@
+{
+  "id": "01-rules",
+  "order": 1,
+  "title": "Rules and vocabulary",
+  "summary": "The eight columns, the four free cells and the four foundations.",
+  "content": [
+    "A FreeCell deal uses all 52 cards, all visible, spread across 8 columns. The goal is to move them all to the 4 foundations, one per suit, from Ace to King.",
+    "On a column, a card goes onto a card of exactly one higher rank and the opposite color: the 8♥ goes on the 9♠ or the 9♣. An empty column accepts any card.",
+    "The 4 free cells, at the top left, hold one card each. They are temporary parking, not permanent storage.",
+    "A move can involve several cards already in sequence. This is the supermove; its capacity depends on empty cells and empty columns."
+  ],
+  "position": {
+    "columns": [
+      [
+        "9S",
+        "8H"
+      ],
+      [
+        "7D"
+      ],
+      [
+        "6C"
+      ],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "freecells": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "foundations": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "note": "A 9♠-8♥ sequence already built."
+  },
+  "quiz": [
+    {
+      "question": "Which card can the 8♥ be placed on?",
+      "options": [
+        "The 9♠ or the 9♣",
+        "The 9♦ or the 9♥",
+        "The 7♠ or the 7♣",
+        "Any card"
+      ],
+      "answer": 0,
+      "explanation": "You must go down one rank and alternate colors: 8♥ on a black 9."
+    },
+    {
+      "question": "What can be placed in an empty column?",
+      "options": [
+        "Only a King",
+        "Only a low card",
+        "Any card",
+        "Nothing"
+      ],
+      "answer": 2,
+      "explanation": "Unlike some variants, an empty FreeCell column accepts any card."
+    }
+  ],
+  "application": {
+    "level": 1,
+    "ms": 2,
+    "note": "An accessible level 1 deal to get comfortable with the interface."
+  }
+}

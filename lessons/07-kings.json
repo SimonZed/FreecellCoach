@@ -1,0 +1,71 @@
+{
+  "id": "07-kings",
+  "order": 7,
+  "title": "King placement",
+  "summary": "A King has no parent: it needs an empty column.",
+  "content": [
+    "No card can hold a King on a column, except an empty column. A King buried under other cards is therefore a lasting obstacle.",
+    "A King at the bottom of a column is well placed: it can stay there while the cards above it circulate. A King placed in the middle of a column is badly placed.",
+    "When a column becomes empty, ask yourself which King deserves it. The King that frees the most low cards is often the right candidate.",
+    "A King in a free cell consumes a precious resource. Try to find it an empty column quickly."
+  ],
+  "position": {
+    "columns": [
+      [
+        "5D",
+        "KC"
+      ],
+      [
+        "9H"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "freecells": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "foundations": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "note": "The K♣ is placed on the 5♦, not at the bottom of the column."
+  },
+  "quiz": [
+    {
+      "question": "Which card can a King be placed on in a column?",
+      "options": [
+        "On a Queen",
+        "On an Ace",
+        "Only on an empty column",
+        "On any red card"
+      ],
+      "answer": 2,
+      "explanation": "No card precedes the King: it can only go into an empty column."
+    },
+    {
+      "question": "When is a King well placed?",
+      "options": [
+        "At the bottom of a column",
+        "At the top of a column",
+        "In a free cell",
+        "On an empty foundation"
+      ],
+      "answer": 0,
+      "explanation": "At the bottom, it is a stable base and blocks no card."
+    }
+  ],
+  "application": {
+    "level": 4,
+    "ms": 8,
+    "note": "Spot misplaced Kings in the analysis."
+  }
+}

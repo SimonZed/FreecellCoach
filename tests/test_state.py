@@ -1,4 +1,4 @@
-"""Tests des cartes, de l'état immuable et du hash canonique."""
+"""Tests for cards, immutable state and the canonical hash."""
 
 from __future__ import annotations
 
@@ -71,14 +71,14 @@ def test_state_roundtrip_text_and_position_code() -> None:
 
 
 def test_supermove_capacity_formula() -> None:
-    # Une cellule libre occupée, deux colonnes vides : (1+3)*2^2 = 16.
+    # One occupied free cell, two empty columns: (1+3)*2^2 = 16.
     state = state_from_columns(
         [["AC"], ["2D"], [], [], ["3H"], ["4S"], ["5C"], ["6D"]],
         freecells=["7H", None, None, None],
     )
     assert state.supermove_capacity() == 16
     assert state.supermove_capacity(destination_is_empty=True) == 8
-    # Sans aucune colonne vide : 1 + cellules vides.
+    # With no empty column: 1 + empty cells.
     state2 = state_from_columns(
         [["AC"], ["2D"], ["3H"], ["4S"], ["5C"], ["6D"], ["7H"], ["8S"]],
         freecells=[None, None, None, None],
@@ -97,7 +97,7 @@ def test_deal_state_orientation() -> None:
 
     deal = Deal.from_ms(1)
     state = deal.initial_state()
-    # La première carte distribuée est au bas de la première colonne.
+    # The first card dealt is at the bottom of the first column.
     assert state.columns[0][0] == Card.parse("JD")
     assert len(state.columns[0]) == 7
     assert len(state.columns[4]) == 6

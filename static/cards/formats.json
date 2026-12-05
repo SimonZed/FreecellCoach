@@ -1,10 +1,10 @@
 {
-  "_indices": "FR",
+  "_indices": "EN",
   "_source": "https://github.com/saulspatz/SVGCards",
   "_source_commit": "f8df28774736ea2545fc8e7fb693eb55ce031945",
   "_source_subdir": "Decks/Horizontal2/svgs",
-  "_license": "domaine public",
-  "_figures": "Byron Knoll (domaine public)",
+  "_license": "public domain",
+  "_figures": "Byron Knoll (public domain)",
   "_png_fallbacks": [
     "JC",
     "QC",

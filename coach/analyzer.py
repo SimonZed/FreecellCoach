@@ -1,8 +1,8 @@
-"""Analyse structurelle d'une position de FreeCell.
+"""Structural analysis of a FreeCell position.
 
-Le rapport produit ici est **factuel** : positions des cartes basses,
-colonnes faciles à vider, rois enterrés, capacité de supermove, etc. C'est
-cette matière première que le plan et les explications mettent en mots.
+The report produced here is **factual**: positions of low cards, columns that
+are easy to empty, buried kings, supermove capacity, and so on. The plan and
+the explanations turn this raw material into words.
 """
 
 from __future__ import annotations
@@ -17,18 +17,18 @@ from engine.state import State
 
 @dataclass(frozen=True, slots=True)
 class CardSpot:
-    """Emplacement d'une carte dans la position."""
+    """Location of a card in the position."""
 
     card: Card
     location: str  # "column" | "freecell" | "foundation"
     column: int | None = None
-    depth: int = 0  # nombre de cartes au-dessus
-    index: int = 0  # indice de colonne ou de cellule
+    depth: int = 0  # number of cards above it
+    index: int = 0  # column or cell index
 
     def to_dict(self) -> dict[str, Any]:
         return {
             "card": self.card.code,
-            "label": self.card.label_fr,
+            "label": self.card.label,
             "symbol": self.card.symbol,
             "location": self.location,
             "column": self.column,
@@ -41,7 +41,7 @@ class CardSpot:
 
 @dataclass(slots=True)
 class ColumnReport:
-    """Synthèse d'une colonne."""
+    """Summary of a column."""
 
     index: int
     length: int
@@ -55,7 +55,7 @@ class ColumnReport:
 
     @property
     def emptyable_estimate(self) -> int:
-        """Estimation du nombre de coups nécessaires pour vider la colonne."""
+        """Estimated number of moves needed to empty the column."""
         if self.empty:
             return 0
         return max(1, self.length - self.sequence_length + 1)
@@ -66,7 +66,7 @@ class ColumnReport:
             "column_number": self.index + 1,
             "length": self.length,
             "top": self.top.code if self.top else None,
-            "top_label": self.top.label_fr if self.top else None,
+            "top_label": self.top.label if self.top else None,
             "sequence_length": self.sequence_length,
             "lead_sequence": [card.code for card in self.lead_sequence],
             "out_of_sequence": self.out_of_sequence,
@@ -79,7 +79,7 @@ class ColumnReport:
 
 @dataclass(slots=True)
 class AnalysisReport:
-    """Rapport complet, sérialisable pour l'API et le coach."""
+    """Complete report, serializable for the API and the coach."""
 
     low_cards: list[CardSpot]
     columns: list[ColumnReport]
@@ -107,7 +107,7 @@ class AnalysisReport:
 
     @property
     def most_urgent(self) -> list[CardSpot]:
-        """Cartes basses enterrées, les plus profondes d'abord."""
+        """Buried low cards, deepest first."""
         return sorted(self.buried_low, key=lambda spot: (-spot.depth, spot.card.rank))
 
     @property
@@ -119,7 +119,7 @@ class AnalysisReport:
 
     @property
     def board_pressure(self) -> float:
-        """Indicateur synthétique de difficulté apparente de la position."""
+        """Synthetic indicator of the position's apparent difficulty."""
         buried_weight = sum(spot.depth for spot in self.buried_low)
         blocked_weight = len(self.blocking_cards)
         return (
@@ -159,7 +159,7 @@ class AnalysisReport:
 
 
 def analyze(state: State) -> AnalysisReport:
-    """Analyse une position et renvoie un rapport structuré."""
+    """Analyze a position and return a structured report."""
     low_cards: list[CardSpot] = []
     columns: list[ColumnReport] = []
     misplaced_kings: list[CardSpot] = []
@@ -192,8 +192,8 @@ def analyze(state: State) -> AnalysisReport:
             if index + 1 < len(column):
                 above = column[index + 1]
                 same_color = above.is_red == card.is_red
-                # Une « carte bloquante » est une carte haute (10+) posée
-                # directement sur une carte basse (5 ou moins) de même couleur.
+                # A "blocking card" is a high card (10+) placed directly on a
+                # low card (5 or less) of the same color.
                 if same_color and above.rank >= 10 and card.rank <= 5:
                     blocking.append(
                         CardSpot(card=above, location="column", column=column_index, depth=depth - 1, index=index + 1)
@@ -221,7 +221,7 @@ def analyze(state: State) -> AnalysisReport:
         if card.rank == KING:
             misplaced_kings.append(CardSpot(card=card, location="freecell", depth=0, index=cell_index))
 
-    # Cartes déjà aux fondations, utiles pour l'affichage du rapport.
+    # Cards already on the foundations, useful for the report display.
     for suit, count in enumerate(state.foundations):
         for rank in range(1, count + 1):
             if rank in (ACE, 2):
@@ -250,11 +250,11 @@ def analyze(state: State) -> AnalysisReport:
 
 
 def describe_column(report: ColumnReport) -> str:
-    """Description courte d'une colonne (utile aux tests et journaux)."""
+    """Short description of a column (useful for tests and logs)."""
     if report.empty:
-        return f"colonne {report.index + 1} vide"
+        return f"column {report.index + 1} empty"
     top = report.top.code if report.top else "?"
-    return f"colonne {report.index + 1} : {report.length} cartes, sommet {top}"
+    return f"column {report.index + 1}: {report.length} cards, top {top}"
 
 
 __all__ = [

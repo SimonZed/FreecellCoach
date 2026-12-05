@@ -1,4 +1,4 @@
-"""Tests des cartes importées : noms, formats, indices et budget."""
+"""Tests for imported cards: names, formats, indices and budget."""
 
 from __future__ import annotations
 
@@ -62,22 +62,22 @@ def test_generated_svgs_have_no_intrinsic_size() -> None:
         assert "viewBox=" in root.group(0)
 
 
-def test_french_figures_have_no_j_q_k_text() -> None:
+def test_english_figures_have_no_v_d_r_text() -> None:
     manifest = _manifest()
-    assert manifest["_indices"] == "FR"
+    assert manifest["_indices"] == "EN"
     formats = manifest["cards"]
     for code in FIGURES:
         path = _card_path(code, formats)
         if path.suffix != ".svg":
-            # Les figures en PNG sont rendues depuis le SVG localisé FR ;
-            # le manifeste et le test de localisation ci-dessous le garantissent.
+            # Figure PNGs are rendered from the English source SVG; the
+            # manifest and the localization test below guarantee it.
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         contents = [
             TAG_RE.sub("", block).strip()
             for block in TEXT_RE.findall(text)
         ]
-        assert not ({"J", "Q", "K"} & set(contents)), (code, contents)
+        assert not ({"V", "D", "R"} & set(contents)), (code, contents)
 
 
 def test_localize_indices_touches_only_figure_text() -> None:

@@ -1,4 +1,4 @@
-"""Tests d'intégration de l'API Flask et d'une partie complète."""
+"""Integration tests for the Flask API and a complete game."""
 
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def test_variant_with_one_freecell(client) -> None:
 
     refused = client.get("/api/deal/new?source=ms&number=2&cells=0&auto_play=0&no_net=1")
     assert refused.status_code == 422
-    assert "nécessite" in refused.get_json()["error"].lower()
+    assert "needs at least" in refused.get_json()["error"].lower()
 
 
 def test_hint_full_and_invalid_move(client) -> None:
@@ -106,14 +106,14 @@ def test_ms2_played_with_full_hints_has_zero_errors(client, monkeypatch) -> None
     assert data["errors"] == 0
     assert data["summary"]["stats"]["errors"] == 0
     assert data["full_hints"] >= 1
-    old = "il dégage la suite sans progresser tout de suite"
+    old = "it clears the way without progressing right away"
     assert all(old not in entry["text"].lower() for entry in data["journal"])
     assert old not in json.dumps(data["summary"], ensure_ascii=False).lower()
     preparations = [
         entry for entry in data["journal"] if "PREPARATION" in entry["labels"]
     ]
     assert preparations
-    assert all("mise à l'écart" not in entry["text"].lower() for entry in preparations)
+    assert all("setting aside" not in entry["text"].lower() for entry in preparations)
 
 
 def test_undo_redo_restart(client) -> None:
@@ -188,7 +188,7 @@ def test_check_timeout_verdict(client, monkeypatch) -> None:
 
     monkeypatch.setattr(
         "app.solve",
-        lambda state, time_limit: SolveResult(status="timeout", message="Délai simulé"),
+        lambda state, time_limit: SolveResult(status="timeout", message="Simulated timeout"),
     )
     state = Deal.from_ms(2).initial_state()
     response = client.post("/api/check", json={"state": state.to_dict()})
@@ -202,7 +202,7 @@ def test_check_timeout_verdict(client, monkeypatch) -> None:
 def test_known_unsolvable_deal_rejected(client) -> None:
     response = client.get("/api/deal/new?source=ms&number=11982")
     assert response.status_code == 422
-    assert "insoluble" in response.get_json()["error"].lower()
+    assert "unsolvable" in response.get_json()["error"].lower()
 
 
 def test_import_game_from_full_state(client) -> None:
@@ -215,9 +215,9 @@ def test_import_game_from_full_state(client) -> None:
     assert response.status_code == 200, response.get_data(as_text=True)
     data = response.get_json()
     assert data["deal"]["imported"] is True
-    assert data["deal"]["label"] == "Position importée"
-    assert data["deal"]["source_label"] == "Importée"
-    assert data["deal"]["difficulty"]["label"] == "Importée"
+    assert data["deal"]["label"] == "Imported position"
+    assert data["deal"]["source_label"] == "Imported"
+    assert data["deal"]["difficulty"]["label"] == "Imported"
     assert data["check"]["status"] == "solved"
     assert data["check"]["verdict"] == "solvable"
     assert data["state"]["columns"] == state.to_dict()["columns"]
@@ -234,7 +234,7 @@ def test_import_unsolvable_state_is_rejected_even_with_force(client) -> None:
         json={"state_text": state.to_text(), "auto_play": 0, "no_net": 1, "allow_uncertain": 1},
     )
     assert response.status_code == 422
-    assert "insoluble" in response.get_json()["error"].lower()
+    assert "unsolvable" in response.get_json()["error"].lower()
 
 
 def _force_unknown_timeout(monkeypatch) -> None:
@@ -242,7 +242,7 @@ def _force_unknown_timeout(monkeypatch) -> None:
 
     monkeypatch.setattr(
         "game_service.solve",
-        lambda state, time_limit: SolveResult(status="timeout", message="Délai simulé"),
+        lambda state, time_limit: SolveResult(status="timeout", message="Simulated timeout"),
     )
 
 
@@ -270,7 +270,7 @@ def test_import_unknown_timeout_requires_confirmation(client, monkeypatch) -> No
     assert data["verdict"] == "unknown_timeout"
     assert data["detail"] == "unknown_timeout"
     assert "game_id" not in data
-    assert "preuve d'insolubilité" in data["message"]
+    assert "proof of unsolvability" in data["message"]
 
 
 def test_import_unknown_timeout_starts_after_confirmation(client, monkeypatch) -> None:
@@ -278,7 +278,7 @@ def test_import_unknown_timeout_starts_after_confirmation(client, monkeypatch) -
     assert data["game_id"]
     assert data["deal"]["imported"] is True
     assert data["deal"]["uncertain_import"] is True
-    assert data["deal"]["label"].lower().startswith("position importée")
+    assert data["deal"]["label"].lower().startswith("imported position")
     assert data["deal"]["solution_length"] is None
     assert data["check"]["status"] == "timeout"
     assert data["check"]["verdict"] == "unknown_timeout"
@@ -303,7 +303,7 @@ def test_import_incomplete_state_is_rejected(client) -> None:
         json={"state_text": state.to_text(), "auto_play": 0, "no_net": 1},
     )
     assert response.status_code == 422
-    assert "incomplète" in response.get_json()["error"].lower()
+    assert "incomplete" in response.get_json()["error"].lower()
 
 
 def test_import_variant_state(client) -> None:
@@ -339,7 +339,7 @@ def test_stats_and_lessons(client) -> None:
     lessons = client.get("/api/lessons").get_json()["lessons"]
     assert len(lessons) == 9
     assert lessons[0]["status"] in ("available", "completed")
-    response = client.post("/api/lessons/01-regles/submit", json={"answers": [0, 2]})
+    response = client.post("/api/lessons/01-rules/submit", json={"answers": [0, 2]})
     assert response.status_code == 200
     result = response.get_json()
     assert result["passed"] is True

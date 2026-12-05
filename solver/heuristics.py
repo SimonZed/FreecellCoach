@@ -1,4 +1,4 @@
-"""Fonctions d'évaluation et ordonnancement des coups du solveur."""
+"""Evaluation functions and move ordering for the solver."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from engine.cards import ACE, KING
 from engine.rules import Move, apply_move, auto_play_safe, legal_moves
 from engine.state import State
 
-#: Poids par défaut de l'évaluation d'un état.
+#: Default weights for state evaluation.
 DEFAULT_WEIGHTS = {
     "remaining": 1.0,
     "buried_low": 1.6,
@@ -21,10 +21,10 @@ DEFAULT_WEIGHTS = {
 
 
 def state_score(state: State, weights: dict[str, float] | None = None) -> float:
-    """Heuristique : plus le score est bas, plus la position semble proche du but.
+    """Heuristic: the lower the score, the closer the position seems to the goal.
 
-    La valeur n'est pas une borne inférieure exacte : elle sert à ordonner les
-    coups d'une recherche pondérée, pas à garantir l'optimalité.
+    The value is not an exact lower bound: it is used to order moves in a
+    weighted search, not to guarantee optimality.
     """
     weights = weights or DEFAULT_WEIGHTS
     score = 0.0
@@ -38,11 +38,11 @@ def state_score(state: State, weights: dict[str, float] | None = None) -> float:
             elif depth:
                 score += weights["buried_any"] * depth
         if column:
-            # Roi enterré : il ne pourra pas être déplacé facilement.
+            # Buried king: it will not be easy to move.
             for index, card in enumerate(column):
                 if card.rank == KING and index < len(column) - 1:
                     score += weights["king_buried"] * (len(column) - index - 1)
-            # Séquences valides au sommet : bonus.
+            # Valid sequences at the top: bonus.
             length = 1
             best = 1
             for index in range(1, len(column)):
@@ -64,7 +64,7 @@ def state_score(state: State, weights: dict[str, float] | None = None) -> float:
 
 
 def move_priority(state: State, move: Move, child: State, foundation_gain: int) -> float:
-    """Score d'ordonnancement d'un coup (plus grand = essayé en premier)."""
+    """Move ordering score (higher = tried first)."""
     score = 0.0
     score += 100.0 * foundation_gain
 
@@ -80,7 +80,7 @@ def move_priority(state: State, move: Move, child: State, foundation_gain: int) 
             elif below.rank <= 4:
                 score += 20.0
     elif move.source == "freecell" and move.dest == "column":
-        score += 30.0  # libère une cellule
+        score += 30.0  # frees a cell
 
     if move.dest == "freecell":
         score -= 35.0
@@ -101,12 +101,12 @@ def move_priority(state: State, move: Move, child: State, foundation_gain: int) 
         if move.count > 1:
             score -= 3.0 * (move.count - 1)
 
-    # Favoriser les coups qui augmentent le nombre de colonnes vides.
+    # Favor moves that increase the number of empty columns.
     empty_before = len(state.empty_columns)
     empty_after = len(child.empty_columns)
     score += 25.0 * (empty_after - empty_before)
 
-    # Favoriser les cartes basses exposées.
+    # Favor exposed low cards.
     score += 2.0 * state.foundation_total
     return score
 
@@ -125,11 +125,11 @@ def ordered_children(
     *,
     safe_foundation_only: bool = True,
 ) -> list[tuple[float, Move, State, tuple[Move, ...]]]:
-    """Génère et ordonne les successeurs d'un état.
+    """Generate and order the successors of a state.
 
     Returns:
-        Liste de tuples (priorité, coup principal, état enfant normalisé,
-        segment de coups incluant l'auto-play).
+        List of tuples (priority, main move, normalized child state, move
+        segment including auto-play).
     """
     candidates: list[tuple[float, Move, State, tuple[Move, ...]]] = []
     for move in legal_moves(
@@ -142,11 +142,11 @@ def ordered_children(
         if safe_foundation_only:
             child, auto_moves = auto_play_safe(child)
         elif auto_play_enabled_for_fallback(child):
-            # Le fallback manuel n'auto-play pas : l'état final reste légal
-            # et le solveur choisit lui-même les montées en fondation.
+            # The manual fallback does not auto-play: the final state stays
+            # legal and the solver chooses foundation moves itself.
             pass
         gain = child.foundation_total - state.foundation_total
-        # Une montée en fondation manuelle (fallback) est un segment d'un coup.
+        # A manual foundation move (fallback) is a single-move segment.
         priority = move_priority(state, move, child, gain)
         candidates.append((priority, move, child, (move, *auto_moves)))
     candidates.sort(key=lambda item: (-item[0], _move_sort_key(item[1])))
@@ -154,7 +154,7 @@ def ordered_children(
 
 
 def auto_play_enabled_for_fallback(_state: State) -> bool:
-    """Point d'extension : le fallback manuel n'active pas l'auto-play."""
+    """Extension point: the manual fallback does not enable auto-play."""
     return False
 
 
@@ -169,13 +169,13 @@ def _move_sort_key(move: Move) -> tuple[int, int, int, int, int]:
 
 
 def heuristic_after_auto(state: State) -> float:
-    """Heuristique simplifiée utilisée par la recherche best-first."""
+    """Simplified heuristic used by the best-first search."""
     return state_score(state)
 
 
 def lower_bound(state: State) -> float:
-    """Estimation optimiste du nombre de coups restants (bornée)."""
-    # Chaque carte hors fondation doit au moins être déplacée une fois.
+    """Optimistic estimate of the number of remaining moves (bounded)."""
+    # Every card outside the foundations must be moved at least once.
     return float(52 - state.foundation_total)
 
 

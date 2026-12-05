@@ -1,9 +1,9 @@
-"""Construction du plan global affiché avant le premier coup.
+"""Build the overall plan shown before the first move.
 
-Le plan est volontairement court (3 à 6 points) et priorisé : cartes basses
-enterrées, colonnes faciles à vider, rois mal placés, économie des cellules.
-Il ne dépend pas du solveur : il décrit ce qu'un professeur dirait en
-regardant la donne.
+The plan is deliberately short (3 to 6 points) and prioritized: buried low
+cards, columns that are easy to empty, misplaced kings, careful use of free
+cells. It does not depend on the solver: it describes what a teacher would
+say while looking at the deal.
 """
 
 from __future__ import annotations
@@ -11,12 +11,12 @@ from __future__ import annotations
 from typing import Any
 
 from coach.analyzer import AnalysisReport, CardSpot, analyze
-from coach.texts_fr import t
+from coach.texts import t
 from engine.state import State
 
 
 def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, Any]:
-    """Renvoie un plan de jeu structuré et prêt à afficher."""
+    """Return a structured game plan ready for display."""
     report = report or analyze(state)
     points: list[dict[str, Any]] = []
     seen: set[str] = set()
@@ -27,7 +27,7 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
         seen.add(text)
         points.append({"kind": kind, "text": text, **extra})
 
-    # 1. Cartes basses enterrées : la priorité absolue.
+    # 1. Buried low cards: the absolute priority.
     buried = [spot for spot in report.buried_low if spot.location == "column"]
     buried.sort(key=lambda spot: (-spot.depth, spot.card.rank))
     for spot in buried[:2]:
@@ -61,7 +61,7 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
                 column=spot.column,
             )
 
-    # 2. Cartes basses coincées sous une carte haute.
+    # 2. Low cards stuck under a high card.
     for spot in report.buried_low:
         if spot.location != "column" or spot.column is None:
             continue
@@ -82,7 +82,7 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
                     column=spot.column,
                 )
 
-    # 3. Colonne facile à vider.
+    # 3. Column that is easy to empty.
     for candidate in report.easiest_columns:
         if 2 <= candidate.length <= 5 and candidate.emptyable_estimate <= 4:
             key = "plan.column_empty_one" if candidate.emptyable_estimate == 1 else "plan.column_empty"
@@ -97,7 +97,7 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
             )
             break
 
-    # 4. Rois mal placés.
+    # 4. Misplaced kings.
     if report.misplaced_kings:
         king = report.misplaced_kings[0]
         if king.location == "column" and king.column is not None:
@@ -114,7 +114,7 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
                 card=king.card.code,
             )
 
-    # 5. As accessibles ou non (on ignore ceux déjà montés en fondation).
+    # 5. Aces accessible or not (ignore those already on the foundations).
     aces_in_play = [spot for spot in report.aces if spot.location != "foundation"]
     twos_in_play = [spot for spot in report.twos if spot.location != "foundation"]
     accessible_aces = [
@@ -127,11 +127,11 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
     if aces_in_play and not accessible_aces and not report.empty_columns and not specific_ace:
         add("foundation", t("plan.no_ace"))
 
-    # 6. Économie des cellules libres.
+    # 6. Careful use of free cells.
     if report.freecells_used > 0 or not report.empty_columns:
         add("freecell", t("plan.freecell_economy"))
 
-    # 7. Capacité de supermove (utile au débutant, mais pas prioritaire).
+    # 7. Supermove capacity (useful for beginners, but not a priority).
     if len(points) < 5 and report.supermove >= 3:
         key = "plan.supermove_one" if report.supermove == 1 else "plan.supermove"
         add("supermove", t(key, capacity=report.supermove))
@@ -139,7 +139,7 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
     if not points:
         add("foundation", t("plan.foundation"))
 
-    # Un dernier point de méthode, jamais redondant.
+    # One last method point, never redundant.
     if len(points) < 4:
         add("foundation", t("plan.foundation"))
 
@@ -159,20 +159,20 @@ def build_plan(state: State, report: AnalysisReport | None = None) -> dict[str, 
 
 def _where(spot: CardSpot) -> str:
     if spot.location == "column" and spot.column is not None:
-        return f"colonne {spot.column + 1}"
+        return f"column {spot.column + 1}"
     if spot.location == "freecell":
-        return f"cellule libre {spot.index + 1}"
-    return "fondation"
+        return f"free cell {spot.index + 1}"
+    return "foundation"
 
 
 def plan_text(plan: dict[str, Any]) -> str:
-    """Version texte du plan, pour les journaux et les tests."""
+    """Text version of the plan, for logs and tests."""
     lines = [point["text"] for point in plan.get("points", [])]
     return "\n".join(lines)
 
 
 def focus_column(state: State, report: AnalysisReport | None = None) -> int:
-    """Colonne la plus prioritaire, utilisée pour les indices légers."""
+    """Highest-priority column, used for light hints."""
     report = report or analyze(state)
     if report.most_urgent:
         spot = report.most_urgent[0]
@@ -187,7 +187,7 @@ def focus_column(state: State, report: AnalysisReport | None = None) -> int:
 
 
 def low_cards_lesson(state: State, report: AnalysisReport | None = None) -> str:
-    """Petite phrase pédagogique sur les cartes basses."""
+    """Short teaching sentence about low cards."""
     report = report or analyze(state)
     if not report.buried_low:
         return t("plan.foundation")

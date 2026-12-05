@@ -1,12 +1,12 @@
-"""État immuable d'une partie de FreeCell.
+"""Immutable state of a FreeCell game.
 
-Les colonnes sont stockées **de bas en haut**. Les quatre fondations sont
-représentées par le nombre de cartes déjà posées pour chaque couleur (de 0
-à 13) : une fondation est toujours ordonnée, donc le compteur suffit.
+Columns are stored **bottom to top**. The four foundations are represented by
+the number of cards already placed for each suit (from 0 to 13): a foundation
+is always ordered, so the counter is enough.
 
-Le hash canonique ignore l'ordre des colonnes et des cellules libres. Deux
-positions identiques à une permutation près sont donc le même état pour le
-solveur, ce qui réduit considérablement l'espace de recherche.
+The canonical hash ignores the order of columns and free cells. Two positions
+that differ only by a permutation are therefore the same state for the solver,
+which greatly reduces the search space.
 """
 
 from __future__ import annotations
@@ -25,12 +25,12 @@ DEFAULT_FREECELLS = 4
 
 @dataclass(frozen=True, slots=True)
 class State:
-    """Position complète et immuable d'une partie.
+    """Complete, immutable position of a game.
 
     Attributes:
-        columns: Huit colonnes, chacune de bas en haut.
-        freecells: Cellules libres (0 à 4), les emplacements vides valant None.
-        foundations: Nombre de cartes en fondation pour ♣, ♦, ♥, ♠.
+        columns: Eight columns, each from bottom to top.
+        freecells: Free cells (0 to 4), with empty slots set to None.
+        foundations: Number of foundation cards for ♣, ♦, ♥, ♠.
     """
 
     columns: tuple[tuple[Card, ...], ...]
@@ -39,51 +39,51 @@ class State:
 
     def __post_init__(self) -> None:
         if len(self.columns) != COLUMN_COUNT:
-            raise ValueError(f"Un état FreeCell doit avoir {COLUMN_COUNT} colonnes")
+            raise ValueError(f"A FreeCell state must have {COLUMN_COUNT} columns")
         if not 0 <= len(self.freecells) <= DEFAULT_FREECELLS:
-            raise ValueError("Le nombre de cellules libres doit être compris entre 0 et 4")
+            raise ValueError("The number of free cells must be between 0 and 4")
         if len(self.foundations) != 4:
-            raise ValueError("Il faut quatre fondations")
+            raise ValueError("There must be four foundations")
         for count in self.foundations:
             if not 0 <= count <= 13:
-                raise ValueError("Compteur de fondation invalide")
-        # Les cartes hors fondation doivent toutes être distinctes.
+                raise ValueError("Invalid foundation counter")
+        # All cards outside the foundations must be distinct.
         cards_seen: set[int] = set()
         for column in self.columns:
             for card in column:
                 if int(card) in cards_seen:
-                    raise ValueError(f"Carte en double : {card}")
+                    raise ValueError(f"Duplicate card: {card}")
                 cards_seen.add(int(card))
         for card in self.freecells:
             if card is not None:
                 if int(card) in cards_seen:
-                    raise ValueError(f"Carte en double : {card}")
+                    raise ValueError(f"Duplicate card: {card}")
                 cards_seen.add(int(card))
         for suit, count in enumerate(self.foundations):
             for rank in range(1, count + 1):
                 code = (rank - 1) * 4 + suit
                 if code in cards_seen:
-                    raise ValueError(f"Carte en fondation et sur le plateau : {Card(code)}")
+                    raise ValueError(f"Card both in a foundation and on the board: {Card(code)}")
 
     # ------------------------------------------------------------------
-    # Constructeurs
+    # Constructors
     # ------------------------------------------------------------------
     @classmethod
     def from_deal(cls, deal_order: Sequence[Card], freecells_count: int = 4) -> "State":
-        """Construit l'état initial depuis les 52 cartes dans l'ordre de donne.
+        """Build the initial state from the 52 cards in deal order.
 
-        La première carte distribuée à une colonne en constitue le bas ; les
-        suivantes sont empilées dessus, comme dans une vraie donne.
+        The first card dealt to a column is its bottom card; the following
+        cards are stacked on top, as in a real deal.
         """
         if len(deal_order) != 52:
-            raise ValueError("Une donne doit contenir exactement 52 cartes")
+            raise ValueError("A deal must contain exactly 52 cards")
         if len(set(deal_order)) != 52:
-            raise ValueError("Une donne ne doit pas contenir de doublon")
+            raise ValueError("A deal must not contain duplicates")
         columns: list[list[Card]] = [[] for _ in range(COLUMN_COUNT)]
         for index, card in enumerate(deal_order):
             columns[index % COLUMN_COUNT].append(card)
         if not 0 <= freecells_count <= 4:
-            raise ValueError("Le nombre de cellules libres doit être compris entre 0 et 4")
+            raise ValueError("The number of free cells must be between 0 and 4")
         return cls(
             columns=tuple(tuple(column) for column in columns),
             freecells=(None,) * freecells_count,
@@ -92,7 +92,7 @@ class State:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "State":
-        """Reconstruit un état depuis sa forme JSON (voir ``to_dict``)."""
+        """Rebuild a state from its JSON form (see ``to_dict``)."""
         columns = tuple(tuple(Card.parse(card) for card in column) for column in data["columns"])
         freecells = tuple(Card.parse(cell) if cell else None for cell in data["freecells"])
         foundations_data = data.get("foundations", [0, 0, 0, 0])
@@ -104,52 +104,52 @@ class State:
 
     @classmethod
     def from_text(cls, text: str) -> "State":
-        """Importe un état exporté par ``to_text``."""
+        """Import a state exported by ``to_text``."""
         return cls.from_dict(json.loads(text))
 
     # ------------------------------------------------------------------
-    # Propriétés
+    # Properties
     # ------------------------------------------------------------------
     @property
     def freecell_capacity(self) -> int:
-        """Nombre de cellules libres de cette variante (0 à 4)."""
+        """Number of free cells in this variant (0 to 4)."""
         return len(self.freecells)
 
     @property
     def empty_freecells(self) -> tuple[int, ...]:
-        """Indices des cellules libres vides."""
+        """Indices of empty free cells."""
         return tuple(index for index, card in enumerate(self.freecells) if card is None)
 
     @property
     def empty_columns(self) -> tuple[int, ...]:
-        """Indices des colonnes vides."""
+        """Indices of empty columns."""
         return tuple(index for index, column in enumerate(self.columns) if not column)
 
     @property
     def foundation_total(self) -> int:
-        """Nombre total de cartes déjà montées en fondation."""
+        """Total number of cards already moved to the foundations."""
         return sum(self.foundations)
 
     @property
     def is_won(self) -> bool:
-        """Vrai si les 52 cartes sont aux fondations."""
+        """True if all 52 cards are on the foundations."""
         return self.foundation_total == 52
 
     def top(self, column_index: int) -> Card | None:
-        """Carte au sommet d'une colonne, ou None si elle est vide."""
+        """Top card of a column, or None if the column is empty."""
         column = self.columns[column_index]
         return column[-1] if column else None
 
     def foundation_top(self, suit: int) -> Card | None:
-        """Dernière carte posée sur une fondation, ou None."""
+        """Last card placed on a foundation, or None."""
         count = self.foundations[suit]
         return Card((count - 1) * 4 + suit) if count else None
 
     def compact_freecells(self) -> "State":
-        """Regroupe les cartes en cellule dans les premiers emplacements.
+        """Compact cards in free cells into the first slots.
 
-        Les cellules sont interchangeables ; cette normalisation garantit que
-        les indices renvoyés par un solveur restent valables dans la session.
+        Cells are interchangeable; this normalization ensures indices returned
+        by a solver remain valid in the session.
         """
         cards = [card for card in self.freecells if card is not None]
         if len(cards) == len(self.freecells) and all(
@@ -164,10 +164,10 @@ class State:
         )
 
     def supermove_capacity(self, destination_is_empty: bool = False) -> int:
-        """Nombre maximum de cartes déplaçables en un seul supermove.
+        """Maximum number of cards movable in a single supermove.
 
-        Formule standard : ``(1 + cellules vides) × 2^(colonnes vides)``.
-        Si la destination est une colonne vide, on la retire du décompte.
+        Standard formula: ``(1 + empty cells) × 2^(empty columns)``.
+        If the destination is an empty column, it is excluded from the count.
         """
         free = len(self.empty_freecells)
         empty_columns = len(self.empty_columns)
@@ -176,10 +176,10 @@ class State:
         return (1 + free) * (1 << empty_columns)
 
     # ------------------------------------------------------------------
-    # Comparaison / sérialisation
+    # Comparison / serialization
     # ------------------------------------------------------------------
     def canonical_key(self) -> bytes:
-        """Clé indépendante de l'ordre des colonnes et cellules libres."""
+        """Key independent of column and free-cell order."""
         column_blobs = sorted(
             bytes((len(column),)) + bytes(int(card) for card in column)
             for column in self.columns
@@ -196,11 +196,11 @@ class State:
         )
 
     def canonical_hash(self) -> str:
-        """Hash hexadécimal stable de la position canonique (partage / tests)."""
+        """Stable hexadecimal hash of the canonical position (sharing / tests)."""
         return zlib.crc32(self.canonical_key()).to_bytes(4, "big").hex()
 
     def to_dict(self) -> dict[str, Any]:
-        """Représentation JSON destinée au frontend et à la base."""
+        """JSON representation for the frontend and the database."""
         return {
             "columns": [[card.code for card in column] for column in self.columns],
             "freecells": [card.code if card else None for card in self.freecells],
@@ -216,17 +216,17 @@ class State:
         }
 
     def to_text(self) -> str:
-        """Export compact partageable d'une position (JSON sur une ligne)."""
+        """Compact shareable export of a position (single-line JSON)."""
         return json.dumps(self.to_dict(), ensure_ascii=False, separators=(",", ":"))
 
     def position_code(self) -> str:
-        """Code court et URL-safe représentant la position complète."""
+        """Short URL-safe code representing the complete position."""
         raw = zlib.compress(self.to_text().encode("utf-8"), 9)
         return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
 
     @classmethod
     def from_position_code(cls, code: str) -> "State":
-        """Décode une position produite par ``position_code``."""
+        """Decode a position produced by ``position_code``."""
         padding = "=" * (-len(code) % 4)
         raw = zlib.decompress(base64.urlsafe_b64decode(code + padding))
         return cls.from_text(raw.decode("utf-8"))
@@ -236,7 +236,7 @@ class State:
 
 
 def initial_state(freecells_count: int = 4) -> State:
-    """Position d'une partie neuve, avant toute donne (vide, utile aux tests)."""
+    """Position of a fresh game before any deal (empty, useful for tests)."""
     return State(
         columns=tuple(() for _ in range(COLUMN_COUNT)),
         freecells=(None,) * freecells_count,
@@ -249,7 +249,7 @@ def state_from_columns(
     freecells: Sequence[str | Card | None] = (None, None, None, None),
     foundations: Sequence[int] = (0, 0, 0, 0),
 ) -> State:
-    """Construit un état à la main (tests, exercices, positions pédagogiques)."""
+    """Build a state by hand (tests, exercises, teaching positions)."""
     parsed_columns = tuple(
         tuple(card if isinstance(card, Card) else Card.parse(card) for card in column)
         for column in columns
@@ -265,7 +265,7 @@ def state_from_columns(
 
 
 def make_initial_deal(deal_order: Sequence[Card], freecells_count: int = 4) -> State:
-    """Alias lisible de ``State.from_deal``."""
+    """Readable alias of ``State.from_deal``."""
     return State.from_deal(deal_order, freecells_count)
 
 

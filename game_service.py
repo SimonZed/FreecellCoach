@@ -1,7 +1,7 @@
-"""Service de jeu : sessions, validation des coups, coach et persistance.
+"""Game service: sessions, move validation, coaching and persistence.
 
-Le client n'est jamais la source de vérité : chaque coup est revalidé contre
-l'état serveur, puis l'auto-play et les analyses sont appliqués côté serveur.
+The client is never the source of truth: every move is revalidated against
+the server state, then auto-play and analysis are applied server-side.
 """
 
 from __future__ import annotations
@@ -40,7 +40,7 @@ logger = logging.getLogger("freecell_coach.game")
 
 
 class ApiError(Exception):
-    """Erreur métier destinée à l'API."""
+    """Business error intended for the API."""
 
     def __init__(self, message: str, status: int = 400) -> None:
         super().__init__(message)
@@ -58,10 +58,10 @@ class CachedSolution:
 
 @dataclass(slots=True)
 class SessionSnapshot:
-    """Instantané nécessaire à l'annulation, au rétablissement et au dernier coup sûr.
+    """Snapshot needed for undo, redo and the last safe move.
 
-    Les listes sont copiées : un undo tronque l'historique vivant, et un redo
-    doit pouvoir le reconstruire à l'identique.
+    Lists are copied: an undo truncates the live history, and a redo must be
+    able to rebuild it exactly.
     """
 
     state: State
@@ -147,7 +147,7 @@ class GameSession:
 
 
 class GameService:
-    """Gestionnaire de sessions et orchestrateur pédagogique."""
+    """Session manager and coaching orchestrator."""
 
     def __init__(self, database: Database, pool: DealPool, *, workers: int = 2) -> None:
         self.db = database
@@ -157,7 +157,7 @@ class GameService:
         self.executor = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="fc-check")
 
     # ------------------------------------------------------------------
-    # Cycle de vie
+    # Lifecycle
     # ------------------------------------------------------------------
     def shutdown(self) -> None:
         self.executor.shutdown(wait=False, cancel_futures=True)
@@ -166,17 +166,17 @@ class GameService:
         with self.lock:
             session = self.sessions.get(session_id)
             if session is None:
-                raise ApiError("Session de jeu introuvable.", 404)
+                raise ApiError("Game session not found.", 404)
             return session
 
     def state_payload(self, session_id: str, *, include_plan: bool = False) -> dict[str, Any]:
-        """Charge utile de la position courante (reprise après rechargement)."""
+        """Payload for the current position (resume after a reload)."""
         session = self.get_session(session_id)
         with self.lock:
             return self._payload(session, include_plan=include_plan)
 
     # ------------------------------------------------------------------
-    # Nouvelle partie
+    # New game
     # ------------------------------------------------------------------
     def new_game(
         self,
@@ -194,16 +194,16 @@ class GameService:
         requested_cells = 4 if freecells is None and cells is None else (freecells if freecells is not None else cells)
         requested_cells = int(requested_cells)
         if not 0 <= requested_cells <= 4:
-            raise ApiError("Le nombre de cellules libres doit être compris entre 0 et 4.", 422)
+            raise ApiError("The number of free cells must be between 0 and 4.", 422)
         row, reason = self._choose_deal(level, source, number, seed, max_freecells=requested_cells)
         if row is None:
-            status = 422 if reason and "insoluble" in reason.lower() else 503
-            raise ApiError(reason or "Aucune donne disponible pour le moment.", status)
+            status = 422 if reason and "unsolvable" in reason.lower() else 503
+            raise ApiError(reason or "No deal available right now.", status)
         min_cells = 4 if row.get("min_freecells") is None else int(row["min_freecells"])
         if requested_cells < min_cells:
             raise ApiError(
-                f"Cette donne nécessite au moins {min_cells} cellule(s) libre(s) ; "
-                f"elle n'est pas proposée avec {requested_cells}.",
+                f"This deal needs at least {min_cells} free cell(s); "
+                f"it is not offered with {requested_cells}.",
                 422,
             )
         return self._start_from_row(
@@ -212,7 +212,7 @@ class GameService:
             mode=mode,
             no_net=no_net,
             auto_play=auto_play,
-            message="Nouvelle donne prête.",
+            message="New deal ready.",
         )
 
     def new_game_from_state(
@@ -224,14 +224,14 @@ class GameService:
         auto_play: bool | None = None,
         allow_uncertain: bool = False,
     ) -> dict[str, Any]:
-        """Lance une partie libre depuis une position importée.
+        """Start a free game from an imported position.
 
-        La position doit contenir exactement les 52 cartes. Une position
-        prouvée insoluble est refusée. Une position dont la vérification
-        dépasse le délai renvoie d'abord ``needs_confirmation=True`` ; après
-        confirmation (``allow_uncertain=True``), la partie démarre avec le
-        statut « analyse incertaine » et sans alerte de point de non-retour
-        tant que ce statut reste inconnu.
+        The position must contain exactly 52 cards. A position proven
+        unsolvable is refused. A position whose check exceeds the time limit
+        first returns ``needs_confirmation=True``; after confirmation
+        (``allow_uncertain=True``), the game starts with the "uncertain
+        analysis" status and without point-of-no-return alerts while that
+        status remains unknown.
         """
         total = (
             sum(len(column) for column in state.columns)
@@ -240,23 +240,23 @@ class GameService:
         )
         if total != 52:
             raise ApiError(
-                f"Position incomplète : {total} cartes au lieu de 52. "
-                "Importez une position complète (plateau + fondations).",
+                f"Incomplete position: {total} cards instead of 52. "
+                "Import a complete position (board + foundations).",
                 422,
             )
         result = solve(state, time_limit=config.SOLVER_TIME_LIMIT)
         if result.verdict == "unsolvable_proven":
-            raise ApiError("Cette position a été prouvée insoluble ; elle ne peut pas être jouée.", 422)
+            raise ApiError("This position has been proven unsolvable; it cannot be played.", 422)
         uncertain = result.verdict == "unknown_timeout"
         if uncertain and not allow_uncertain:
             return {
                 "needs_confirmation": True,
                 "verdict": result.verdict,
                 "message": (
-                    "La solvabilité de cette position n'a pas pu être prouvée dans le délai. "
-                    "Ce n'est pas une preuve d'insolubilité. Vous pouvez jouer quand même, "
-                    "mais le coach ne pourra pas confirmer les positions tant que l'analyse "
-                    "restera incertaine."
+                    "The solvability of this position could not be proven within the time limit. "
+                    "This is not proof of unsolvability. You can play anyway, "
+                    "but the coach will not be able to confirm positions while the analysis "
+                    "remains uncertain."
                 ),
                 "position_code": state.position_code(),
                 "state": state.to_dict(),
@@ -267,20 +267,20 @@ class GameService:
         seed = f"import:{position_digest}"
         difficulty = {
             "level": 3,
-            "label": "Importée (incertaine)" if uncertain else "Importée",
+            "label": "Imported (uncertain)" if uncertain else "Imported",
             "description": (
-                "Position importée, solvabilité non prouvée dans le délai."
+                "Imported position, solvability not proven within the time limit."
                 if uncertain
-                else "Position importée, vérifiée par le solveur."
+                else "Imported position, verified by the solver."
             ),
             "score": 0.0,
             "min_freecells": cells,
             "solution_length": len(result.solution),
             "rationale": [
-                "Position libre importée",
-                "Solvabilité incertaine (délai solveur dépassé)"
+                "Imported free position",
+                "Uncertain solvability (solver time limit exceeded)"
                 if uncertain
-                else f"{result.stats.expanded} états explorés",
+                else f"{result.stats.expanded} states explored",
             ],
             "solvable": not uncertain,
             "uncertain": uncertain,
@@ -310,14 +310,14 @@ class GameService:
         )
         row = self.db.get_deal(deal_id)
         if row is None:
-            raise ApiError("Impossible d'enregistrer la position importée.", 500)
+            raise ApiError("Could not save the imported position.", 500)
         return self._start_from_row(
             row,
             requested_cells=cells,
             mode=mode,
             no_net=no_net,
             auto_play=auto_play,
-            message="Position importée prête.",
+            message="Imported position ready.",
             solvability_verified=not uncertain,
         )
 
@@ -333,8 +333,8 @@ class GameService:
         solvability_verified: bool = True,
     ) -> dict[str, Any]:
         with self.lock:
-            # Application locale mono-utilisateur : une nouvelle donne
-            # abandonne proprement la partie précédente restée ouverte.
+            # Single-user local application: a new deal cleanly abandons the
+            # previous game if it was left open.
             for active in list(self.sessions.values()):
                 if not active.ended:
                     self._finish(active, "lost" if active.proven_lost else "abandoned")
@@ -346,7 +346,7 @@ class GameService:
             else state_with_freecells(base_initial, requested_cells)
         )
         if initial is None:
-            raise ApiError("Cette position ne peut pas être réduite à cette variante.", 422)
+            raise ApiError("This position cannot be reduced to this variant.", 422)
         use_auto = config.AUTO_PLAY_DEFAULT if auto_play is None else auto_play
         current = initial
         auto_start: list[Move] = []
@@ -369,7 +369,7 @@ class GameService:
             no_net=effective_no_net,
             auto_play=use_auto,
         )
-        # La position initiale est prouvée soluble, sauf import incertain.
+        # The initial position is proven solvable, except for uncertain imports.
         initial_snapshot = session.snapshot()
         if solvability_verified:
             session.last_safe = initial_snapshot
@@ -382,8 +382,8 @@ class GameService:
             if stored:
                 session.solution_cache[current.canonical_key()] = CachedSolution(stored)
         elif stored_solution_usable:
-            # Si l'auto-play initial n'a fait que retirer des coups de tête de
-            # la solution stockée, on peut la réutiliser.
+            # If the initial auto-play only removed leading moves from the
+            # stored solution, it can be reused.
             stored = self._stored_solution(row)
             if stored and len(stored) >= len(auto_start) and all(
                 stored[index].source == move.source
@@ -402,7 +402,7 @@ class GameService:
             session.check = {
                 "status": "solved",
                 "verdict": "solvable",
-                "message": "Position initiale vérifiée par le solveur.",
+                "message": "Initial position verified by the solver.",
                 "solution_length": session.solution_length,
                 "stats": {},
                 "alert": None,
@@ -410,7 +410,7 @@ class GameService:
         else:
             unknown_result = SolveResult(
                 status="timeout",
-                message="Solvabilité non prouvée dans le délai imparti.",
+                message="Solvability not proven within the time limit.",
             )
             session.check = {
                 "status": "timeout",
@@ -429,11 +429,10 @@ class GameService:
         with self.lock:
             self.sessions[session.id] = session
             self._trim_sessions()
-        # Si l'auto-play initial a changé la position et qu'aucune solution
-        # n'est en cache, on prépare la solution en fond pour que le premier
-        # indice soit instantané. On ne relance pas immédiatement le solveur
-        # sur un import incertain : l'utilisateur a explicitement choisi de
-        # jouer sans verdict.
+        # If the initial auto-play changed the position and no solution is
+        # cached, prepare the solution in the background so the first hint is
+        # instant. Do not immediately re-run the solver on an uncertain import:
+        # the user explicitly chose to play without a verdict.
         if (
             solvability_verified
             and not session.no_net
@@ -460,30 +459,30 @@ class GameService:
     ) -> tuple[dict[str, Any] | None, str | None]:
         if source == "ms":
             if number is None:
-                return None, "Numéro de donne Microsoft manquant."
+                return None, "Missing Microsoft deal number."
             return self.pool.get_ms_deal(int(number))
         if source == "random":
             return self.pool.get_random_deal(seed)
         row = self.pool.get_deal(max(1, min(5, int(level))), max_freecells=max_freecells)
         if row is None:
-            return None, "Le réservoir se remplit : réessayez dans quelques instants."
+            return None, "The deal pool is filling up: try again in a moment."
         return row, None
 
     # ------------------------------------------------------------------
-    # Coups du joueur
+    # Player moves
     # ------------------------------------------------------------------
     def play_move(self, session_id: str, move_data: dict[str, Any]) -> dict[str, Any]:
         session = self.get_session(session_id)
         with self.lock:
             if session.ended:
-                raise ApiError("Cette partie est terminée.", 409)
+                raise ApiError("This game is over.", 409)
             before = session.state
             try:
                 move = Move.from_dict(move_data)
                 after_base = apply_move(before, move)
             except (IllegalMove, KeyError, TypeError, ValueError) as exc:
                 message = getattr(exc, "message", str(exc))
-                raise ApiError(f"Coup illégal : {message}", 422) from exc
+                raise ApiError(f"Illegal move: {message}", 422) from exc
 
             auto_moves: list[Move] = []
             after = after_base
@@ -552,9 +551,9 @@ class GameService:
             )
             session.entries.append(entry)
             session.errors.extend(alerts)
-            # Si le joueur suit exactement la solution mise en cache, on garde
-            # la fin de cette solution pour la position suivante. Cela rend les
-            # indices suivants instantanés et évite une vérification inutile.
+            # If the player follows the cached solution exactly, keep the rest
+            # of that solution for the next position. This makes subsequent
+            # hints instant and avoids a redundant check.
             if (
                 cached_solution is not None
                 and expected_move is not None
@@ -584,18 +583,17 @@ class GameService:
                 last_move=explanation.to_dict(),
                 auto_moves=auto_descriptions,
                 alerts=alerts,
-                message="Coup joué.",
+                message="Move played.",
                 won=won,
             )
 
     @staticmethod
     def _adapt_freecell_move(state: State, move: Move) -> Move:
-        """Adapte les indices d'un coup de solveur aux cellules réelles.
+        """Adapt solver move indices to the real free cells.
 
-        Le solveur travaille sur une copie compactée des cellules libres.
-        Quand la session a des trous (par exemple après une montée
-        automatique depuis une cellule), le premier coup d'un indice doit
-        être traduit vers les vrais emplacements.
+        The solver works on a compacted copy of the free cells. When the
+        session has gaps (for example after an automatic foundation move from
+        a cell), the first move of a hint must be translated to the real slots.
         """
         if move.source != "freecell" and move.dest != "freecell":
             return move
@@ -606,17 +604,17 @@ class GameService:
         if move.source == "freecell" and 0 <= move.source_index < len(occupied):
             source_index = occupied[move.source_index]
         if move.dest == "freecell" and empty:
-            # Les cellules vides sont interchangeables : on vise la première,
-            # exactement comme la liste de coups proposée à l'interface.
+            # Empty cells are interchangeable: target the first one, exactly
+            # like the move list offered to the interface.
             dest_index = empty[0]
         return Move(move.source, source_index, move.dest, dest_index, move.count)
 
     @staticmethod
     def _visible_legal_moves(state: State) -> list[Move]:
-        """Coups proposés à l'interface, avec une seule cellule vide cible.
+        """Moves offered to the interface, with a single empty-cell target.
 
-        Les cellules libres sont interchangeables ; proposer une seule
-        destination stabilise les indices et simplifie le glisser-déposer.
+        Free cells are interchangeable; offering a single destination keeps
+        indices stable and simplifies drag and drop.
         """
         moves = legal_moves(state)
         first_empty = state.empty_freecells[0] if state.empty_freecells else None
@@ -640,7 +638,7 @@ class GameService:
         return descriptions
 
     # ------------------------------------------------------------------
-    # Analyse, indices, solution
+    # Analysis, hints, solution
     # ------------------------------------------------------------------
     def analyze_game(self, session_id: str) -> dict[str, Any]:
         session = self.get_session(session_id)
@@ -663,12 +661,12 @@ class GameService:
         session = self.get_session(session_id)
         with self.lock:
             if session.ended:
-                raise ApiError("Cette partie est terminée.", 409)
+                raise ApiError("This game is over.", 409)
             state = session.state
             key = state.canonical_key()
             cached = session.solution_cache.get(key)
         if level not in ("light", "medium", "full"):
-            raise ApiError("Niveau d'indice inconnu.", 422)
+            raise ApiError("Unknown hint level.", 422)
 
         result: SolveResult | None = None
         moves = cached.moves if cached else None
@@ -693,7 +691,7 @@ class GameService:
                 return {
                     "available": False,
                     "level": level,
-                    "text": result.message or "Aucune solution trouvée dans le délai.",
+                    "text": result.message or "No solution found within the time limit.",
                     "alert": alert,
                     "verdict": result.verdict,
                     "latency_ms": latency_ms,
@@ -702,7 +700,7 @@ class GameService:
                 }
         with self.lock:
             if session.state.canonical_key() != key:
-                raise ApiError("La position a changé pendant la recherche d'indice.", 409)
+                raise ApiError("The position changed while searching for a hint.", 409)
             adapted_moves = [self._adapt_freecell_move(state, moves[0]), *moves[1:]] if moves else []
             hint = build_hint(state, adapted_moves, level)
             session.hints += 1
@@ -763,7 +761,7 @@ class GameService:
         state = State.from_text(row["initial_state"])
         moves = self._stored_solution(row)
         if not moves:
-            return {"available": False, "text": "Solution absente pour cette donne."}
+            return {"available": False, "text": "No solution stored for this deal."}
         steps = explain_solution(state, moves, include_states=False)
         return {
             "available": True,
@@ -775,41 +773,41 @@ class GameService:
         }
 
     # ------------------------------------------------------------------
-    # Annuler / rétablir / recommencer / dernier coup sûr
+    # Undo / redo / restart / last safe move
     # ------------------------------------------------------------------
     def undo(self, session_id: str) -> dict[str, Any]:
         session = self.get_session(session_id)
         with self.lock:
             if session.ended:
-                raise ApiError("Impossible d'annuler une partie terminée.", 409)
+                raise ApiError("Cannot undo a finished game.", 409)
             if not session.history:
-                return self._payload(session, message="Aucun coup à annuler.")
+                return self._payload(session, message="No move to undo.")
             session.future.append(session.snapshot())
             snapshot = session.history.pop()
             session.restore(snapshot)
             session.last_safe = session.safe_snapshots.get(session.state.canonical_key())
-            return self._payload(session, message="Coup annulé.", include_plan=True)
+            return self._payload(session, message="Move undone.", include_plan=True)
 
     def redo(self, session_id: str) -> dict[str, Any]:
         session = self.get_session(session_id)
         with self.lock:
             if session.ended:
-                raise ApiError("Impossible de rétablir une partie terminée.", 409)
+                raise ApiError("Cannot redo in a finished game.", 409)
             if not session.future:
-                return self._payload(session, message="Aucun coup à rétablir.")
+                return self._payload(session, message="No move to redo.")
             session.history.append(session.snapshot())
             snapshot = session.future.pop()
             session.restore(snapshot)
             session.last_safe = session.safe_snapshots.get(session.state.canonical_key())
             if not session.no_net:
                 self._schedule_check(session)
-            return self._payload(session, message="Coup rétabli.", include_plan=True)
+            return self._payload(session, message="Move redone.", include_plan=True)
 
     def restart(self, session_id: str) -> dict[str, Any]:
         session = self.get_session(session_id)
         with self.lock:
             if session.ended:
-                raise ApiError("Cette partie est terminée. Lancez une nouvelle donne.", 409)
+                raise ApiError("This game is over. Start a new deal.", 409)
             current = session.initial_state
             auto_start: list[Move] = []
             if session.auto_play:
@@ -852,7 +850,7 @@ class GameService:
                 session.check = {
                     "status": "solved",
                     "verdict": "solvable",
-                    "message": "Position initiale vérifiée par le solveur.",
+                    "message": "Initial position verified by the solver.",
                     "solution_length": session.solution_length,
                     "stats": {},
                     "alert": None,
@@ -861,18 +859,18 @@ class GameService:
                 session,
                 include_plan=True,
                 auto_moves=self._describe_auto_moves(session.initial_state, auto_start),
-                message="Donne recommencée.",
+                message="Deal restarted.",
             )
 
     def last_safe(self, session_id: str) -> dict[str, Any]:
         session = self.get_session(session_id)
         with self.lock:
             if session.ended:
-                raise ApiError("Cette partie est terminée.", 409)
+                raise ApiError("This game is over.", 409)
             if session.last_safe is None:
-                raise ApiError("Aucun coup sûr enregistré.", 409)
+                raise ApiError("No safe move recorded.", 409)
             if session.last_safe.state == session.state:
-                return self._payload(session, message="Vous êtes déjà sur le dernier coup sûr.")
+                return self._payload(session, message="You are already on the last safe move.")
             session.future.append(session.snapshot())
             snapshot = session.last_safe
             session.restore(snapshot)
@@ -880,7 +878,7 @@ class GameService:
             session.check = {
                 "status": "solved",
                 "verdict": "solvable",
-                "message": "Dernier coup sûr vérifié.",
+                "message": "Last safe move verified.",
                 "solution_length": session.solution_length,
                 "stats": {},
                 "alert": None,
@@ -888,7 +886,7 @@ class GameService:
             return self._payload(
                 session,
                 include_plan=True,
-                message="Retour au dernier coup sûr.",
+                message="Back to the last safe move.",
             )
 
     def abandon(self, session_id: str) -> dict[str, Any]:
@@ -897,10 +895,10 @@ class GameService:
             if session.ended:
                 return self._payload(session)
             self._finish(session, "lost" if session.proven_lost else "abandoned")
-            return self._payload(session, message="Partie abandonnée.")
+            return self._payload(session, message="Game abandoned.")
 
     # ------------------------------------------------------------------
-    # Vérification de solvabilité
+    # Solvability check
     # ------------------------------------------------------------------
     def check_status(self, session_id: str) -> dict[str, Any]:
         session = self.get_session(session_id)
@@ -932,8 +930,8 @@ class GameService:
         self.executor.submit(self._run_check, session.id, state, key)
 
     def _run_check(self, session_id: str, state: State, key: bytes) -> None:
-        # Si le joueur a déjà joué un autre coup, la vérification est devenue
-        # inutile : on l'abandonne avant de lancer un sous-processus.
+        # If the player already made another move, the check has become
+        # pointless: drop it before starting a subprocess.
         with self.lock:
             session = self.sessions.get(session_id)
             if session is None or session.ended or session.state.canonical_key() != key:
@@ -942,7 +940,7 @@ class GameService:
         try:
             result = solve(state, time_limit=config.CHECK_TIME_LIMIT)
         except Exception as exc:  # pragma: no cover - garde-fou
-            logger.exception("Erreur pendant la vérification de solvabilité")
+            logger.exception("Error during the solvability check")
             with self.lock:
                 session = self.sessions.get(session_id)
                 if session:
@@ -1004,18 +1002,18 @@ class GameService:
                             session.entries[-1] = entry
             elif result.status in ("timeout", "limit") and current_key == key:
                 logger.warning(
-                    "Vérification de solvabilité non concluante pour %s : %s (%.2fs).",
+                    "Inconclusive solvability check for %s: %s (%.2fs).",
                     session.id,
                     result.status,
                     result.stats.elapsed,
                 )
             if current_key == key:
                 session.check = payload
-            # Un résultat périmé reste utile pour le cache, mais ne doit pas
-            # écraser l'état de vérification de la position courante.
+            # A stale result is still useful for the cache, but must not
+            # overwrite the check state of the current position.
 
     # ------------------------------------------------------------------
-    # Finalisation et charge utile
+    # Finalization and payload
     # ------------------------------------------------------------------
     def _finish(self, session: GameSession, result: str) -> None:
         if session.ended:
@@ -1051,7 +1049,7 @@ class GameService:
         session.summary = summary
         session.check = {"status": "finished"}
         logger.info(
-            "Partie %s terminée (%s) en %s coups, %s indices, %s erreurs.",
+            "Game %s finished (%s) in %s moves, %s hints, %s errors.",
             session.id,
             result,
             len(session.player_moves),
@@ -1122,14 +1120,14 @@ class GameService:
         imported = row.get("source") == "random" and str(row.get("seed") or "").startswith("import:")
         uncertain_import = bool(stats.get("uncertain_import") or difficulty.get("uncertain"))
         if imported:
-            label = "Position importée (solvabilité incertaine)" if uncertain_import else "Position importée"
-            source_label = "Importée"
+            label = "Imported position (uncertain solvability)" if uncertain_import else "Imported position"
+            source_label = "Imported"
         elif row.get("source") == "ms":
-            label = f"Donne Microsoft n° {row.get('number')}"
+            label = f"Microsoft deal #{row.get('number')}"
             source_label = "Microsoft"
         else:
-            label = f"Donne aléatoire (graine {row.get('seed')})"
-            source_label = "Aléatoire"
+            label = f"Random deal (seed {row.get('seed')})"
+            source_label = "Random"
         cells = session.state.freecell_capacity
         return {
             "id": row.get("id"),

@@ -1,8 +1,8 @@
-"""Pré-génération en arrière-plan de donnes vérifiées.
+"""Background pre-generation of verified deals.
 
-Le travailleur remplit progressivement un réservoir SQLite de donnes
-solubles, classées par difficulté. L'utilisateur ne doit jamais attendre le
-solveur : au démarrage, les donnes déjà présentes sont servies immédiatement.
+The worker progressively fills a SQLite pool of solvable deals, classified by
+difficulty. The user should never wait for the solver: at startup, deals
+already present are served immediately.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ logger = logging.getLogger("freecell_coach.pool")
 
 
 class DealPool:
-    """Gestionnaire du réservoir de donnes et de son travailleur de fond."""
+    """Deal pool manager and its background worker."""
 
     def __init__(self, database: Database, *, target: int | None = None) -> None:
         self.db = database
@@ -39,7 +39,7 @@ class DealPool:
         self._attempts_by_level: dict[int, int] = {level: 0 for level in range(1, 6)}
 
     # ------------------------------------------------------------------
-    # Cycle de vie
+    # Lifecycle
     # ------------------------------------------------------------------
     def start(self) -> None:
         if self._thread and self._thread.is_alive():
@@ -69,21 +69,21 @@ class DealPool:
         }
 
     # ------------------------------------------------------------------
-    # API synchrone
+    # Synchronous API
     # ------------------------------------------------------------------
     def get_deal(self, level: int, *, max_freecells: int | None = None) -> dict[str, Any] | None:
-        """Sert une donne du niveau demandé, en générant une si nécessaire.
+        """Serve a deal of the requested level, generating one if needed.
 
-        Avec ``max_freecells``, on ne sert que des donnes dont le minimum de
-        cellules est compatible avec la variante (0 à 4).
+        With ``max_freecells``, only deals whose minimum cell count is
+        compatible with the variant (0 to 4) are served.
         """
         level = max(1, min(5, level))
         row = self.db.pick_pool_deal(level, max_freecells=max_freecells)
         if row is not None:
             return row
-        # Réservoir vide ou niveau absent : on génère au moins une donne.
-        # Pour une variante rare (0 ou 1 cellule), on évite de bloquer la
-        # requête en essayant des dizaines de donnes.
+        # Empty pool or missing level: generate at least one deal.
+        # For a rare variant (0 or 1 cell), avoid blocking the request by
+        # trying dozens of deals.
         attempts = 0 if max_freecells == 0 else (2 if max_freecells is not None else 5)
         for _ in range(attempts):
             generated = self.generate_one(target_level=level, time_limit=config.SOLVER_TIME_LIMIT)
@@ -94,9 +94,9 @@ class DealPool:
         return self.db.pick_pool_deal(level, max_freecells=max_freecells)
 
     def get_ms_deal(self, number: int) -> tuple[dict[str, Any] | None, str | None]:
-        """Construit (ou récupère) une donne Microsoft précise."""
+        """Build (or retrieve) a specific Microsoft deal."""
         if number in KNOWN_UNSOLVABLE_MS:
-            return None, "Cette donne Microsoft est connue comme insoluble (#11982)."
+            return None, "This Microsoft deal is known to be unsolvable (#11982)."
         existing = self.db.find_deal("ms", number=number)
         if existing:
             return existing, None
@@ -105,13 +105,13 @@ class DealPool:
         return row, reason
 
     def get_random_deal(self, seed: int | None = None) -> tuple[dict[str, Any] | None, str | None]:
-        """Construit une donne aléatoire reproductible."""
+        """Build a reproducible random deal."""
         deal = Deal.from_random(seed)
         row, reason = self._build_and_save(deal, target_level=None)
         return row, reason
 
     def generate_one(self, *, target_level: int | None = None, time_limit: float | None = None) -> dict[str, Any] | None:
-        """Génère une donne, la vérifie et l'enregistre si elle est soluble."""
+        """Generate a deal, verify it, and store it if it is solvable."""
         source = "ms" if random.random() >= config.POOL_RANDOM_RATIO else "random"
         if source == "ms":
             for _ in range(20):
@@ -127,7 +127,7 @@ class DealPool:
         return row
 
     # ------------------------------------------------------------------
-    # Construction et vérification
+    # Building and verification
     # ------------------------------------------------------------------
     def _build_and_save(
         self,
@@ -140,7 +140,7 @@ class DealPool:
         if key_exists:
             return key_exists, None
         with self._lock:
-            # Re-vérification sous verrou (deux threads peuvent avoir attendu).
+            # Re-check under lock (two threads may have been waiting).
             key_exists = self.db.find_deal(deal.source, number=deal.number, seed=deal.seed)
             if key_exists:
                 return key_exists, None
@@ -149,7 +149,7 @@ class DealPool:
             result = solve(state, time_limit=time_limit or config.SOLVER_TIME_LIMIT)
             if result.status != "solved":
                 self._rejected += 1
-                reason = f"{deal.identifier} rejetée ({result.status}) : {result.message}"
+                reason = f"{deal.identifier} rejected ({result.status}): {result.message}"
                 logger.warning(reason)
                 self._last_error = reason
                 return None, reason
@@ -161,7 +161,7 @@ class DealPool:
             )
             if not difficulty.solvable:
                 self._rejected += 1
-                reason = f"{deal.identifier} : difficulté indéterminée."
+                reason = f"{deal.identifier}: difficulty could not be determined."
                 logger.warning(reason)
                 self._last_error = reason
                 return None, reason
@@ -189,7 +189,7 @@ class DealPool:
             self._generated += 1
             self._attempts_by_level[difficulty.level] = self._attempts_by_level.get(difficulty.level, 0) + 1
             logger.info(
-                "Donne %s ajoutée : niveau %s, %s états, %s coups.",
+                "Deal %s added: level %s, %s states, %s moves.",
                 deal.identifier,
                 difficulty.level,
                 result.stats.expanded,
@@ -197,14 +197,14 @@ class DealPool:
             )
             row = self.db.get_deal(deal_id)
             if row is None:
-                return None, "Enregistrement impossible."
+                return None, "Could not save the deal."
             return row, None
 
     # ------------------------------------------------------------------
-    # Travailleur
+    # Worker
     # ------------------------------------------------------------------
     def _worker(self) -> None:
-        logger.info("Travailleur de donnes démarré (objectif %s par niveau).", self.target)
+        logger.info("Deal worker started (target %s per level).", self.target)
         while not self._stop.is_set():
             level = self._next_target_level()
             if level is None:
@@ -212,14 +212,14 @@ class DealPool:
                 continue
             try:
                 self.generate_one(target_level=level)
-            except Exception as exc:  # pragma: no cover - garde-fou du thread
+            except Exception as exc:  # pragma: no cover - thread guard
                 self._last_error = f"{type(exc).__name__}: {exc}"
-                logger.exception("Erreur du travailleur de donnes")
+                logger.exception("Deal worker error")
                 self._stop.wait(config.POOL_WORKER_INTERVAL)
-            # Petit throttle : le réservoir se remplit en fond sans monopoliser
-            # le processeur ni enchaîner les sous-processus fc-solve.
+            # Small throttle: the pool fills in the background without
+            # monopolizing the CPU or chaining fc-solve subprocesses.
             self._stop.wait(1.0)
-        logger.info("Travailleur de donnes arrêté.")
+        logger.info("Deal worker stopped.")
 
     def _next_target_level(self) -> int | None:
         counts = {int(level): int(n) for level, n in self.db.pool_summary().items()}
@@ -227,8 +227,8 @@ class DealPool:
         for level in range(1, 6):
             count = counts.get(level, 0)
             if count < self.target:
-                # Favorise les niveaux les plus en retard, mais tourne pour
-                # éviter qu'un niveau rare (5) affame les autres.
+                # Favor the most lagging levels, but rotate to prevent a rare
+                # level (5) from starving the others.
                 deficits.append((level, self.target - count, self._attempts_by_level.get(level, 0)))
         if not deficits:
             return None
@@ -237,7 +237,7 @@ class DealPool:
 
 
 def inspect_pool(database: Database) -> dict[str, Any]:
-    """Diagnostic lisible du réservoir (tests et CLI)."""
+    """Readable pool diagnostic (tests and CLI)."""
     stats = database.stats()
     return {
         "pool": stats["pool"],
@@ -253,10 +253,10 @@ def fill_pool(
     levels: tuple[int, ...] = (1, 2, 3, 4, 5),
     max_seconds: float = 1800,
 ) -> dict[str, Any]:
-    """Remplit le réservoir jusqu'à ``target`` donnes par niveau.
+    """Fill the pool up to ``target`` deals per level.
 
-    Utilisé par la commande de pré-remplissage ; le travailleur de fond fait
-    la même chose en continu, sans bloquer le serveur.
+    Used by the pre-fill command; the background worker does the same
+    continuously without blocking the server.
     """
     pool = DealPool(database, target=target)
     started = time.monotonic()
@@ -266,7 +266,7 @@ def fill_pool(
         missing = [level for level in levels if counts.get(level, 0) < target]
         if not missing:
             break
-        # Priorité au niveau le plus rare, puis aux autres.
+        # Prioritize the rarest level, then the others.
         level = min(missing, key=lambda item: (counts.get(item, 0), item))
         row = pool.generate_one(target_level=level)
         attempts += 1
@@ -274,7 +274,7 @@ def fill_pool(
             continue
         print(
             f"[{attempts}] {row['source']} {row['number'] or row['seed']} -> "
-            f"niveau {row['level']} ({row['solution_length']} coups), "
+            f"level {row['level']} ({row['solution_length']} moves), "
             f"pool {database.pool_summary()}",
             flush=True,
         )
@@ -288,11 +288,11 @@ def fill_pool(
 def main() -> None:
     import argparse
 
-    parser = argparse.ArgumentParser(description="Pré-remplit le réservoir de donnes vérifiées.")
-    parser.add_argument("--target", type=int, default=5, help="Donnes cibles par niveau.")
-    parser.add_argument("--levels", default="1,2,3,4,5", help="Niveaux à remplir (ex. 1,2,3).")
-    parser.add_argument("--max-seconds", type=float, default=1800, help="Durée maximale.")
-    parser.add_argument("--db", default=None, help="Chemin SQLite (défaut : data/freecell.db).")
+    parser = argparse.ArgumentParser(description="Pre-fill the verified deal pool.")
+    parser.add_argument("--target", type=int, default=5, help="Target deals per level.")
+    parser.add_argument("--levels", default="1,2,3,4,5", help="Levels to fill (e.g. 1,2,3).")
+    parser.add_argument("--max-seconds", type=float, default=1800, help="Maximum duration.")
+    parser.add_argument("--db", default=None, help="SQLite path (default: data/freecell.db).")
     args = parser.parse_args()
     config.ensure_directories()
     if args.db is None:
@@ -306,7 +306,7 @@ def main() -> None:
         levels=levels,
         max_seconds=args.max_seconds,
     )
-    print("Réservoir :", summary)
+    print("Pool:", summary)
 
 
 __all__ = ["DealPool", "fill_pool", "inspect_pool", "main"]

@@ -1,0 +1,41 @@
+{
+  "id": "08-point-of-no-return",
+  "order": 8,
+  "title": "Recognizing the point of no return",
+  "summary": "Not every losing position is visible to the naked eye.",
+  "content": [
+    "A position is unsolvable when no sequence of moves can get all 52 cards to the foundations. This can happen even from a deal that was initially solvable.",
+    "The coach checks the position in the background. If it proves unsolvability, it offers to go back to the last safe move.",
+    "A timeout is not proof of unsolvability. The message says so clearly: the position is doubtful, not condemned.",
+    "The best habit remains preventive: before a risky move, ask for a hint or check that you are not using your last empty column."
+  ],
+  "quiz": [
+    {
+      "question": "What does “point of no return” mean?",
+      "options": [
+        "The solver timed out",
+        "The position is proven unsolvable",
+        "The game is won",
+        "A cell is empty"
+      ],
+      "answer": 1,
+      "explanation": "The point of no return is an unsolvability verdict, not a mere impression."
+    },
+    {
+      "question": "Does a solver timeout prove that the position is lost?",
+      "options": [
+        "Yes",
+        "No, only that no solution was found in time",
+        "Yes, always",
+        "It depends on the color"
+      ],
+      "answer": 1,
+      "explanation": "A timeout is uncertainty, not proof."
+    }
+  ],
+  "application": {
+    "level": 4,
+    "ms": 10,
+    "note": "After a few moves, watch the coach's verdict."
+  }
+}

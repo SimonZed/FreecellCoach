@@ -1,8 +1,8 @@
-"""Accès SQLite : donnes, parties, coups, progression et réglages.
+"""SQLite access: deals, games, moves, progress and settings.
 
-Chaque méthode ouvre sa propre connexion (courte durée) : c'est simple,
-sûr vis-à-vis des threads du serveur Flask et du travailleur de fond, et
-suffisant pour une application locale mono-utilisateur.
+Each method opens its own short-lived connection: this is simple, safe with
+respect to Flask server threads and the background worker, and sufficient for
+a single-user local application.
 """
 
 from __future__ import annotations
@@ -22,12 +22,12 @@ logger = logging.getLogger("freecell_coach.db")
 
 
 def utc_now() -> str:
-    """Horodatage ISO-8601 UTC."""
+    """ISO-8601 UTC timestamp."""
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
 class Database:
-    """Petit dépôt SQLite sans ORM."""
+    """Small SQLite repository without an ORM."""
 
     def __init__(
         self,
@@ -54,11 +54,11 @@ class Database:
             connection.close()
 
     def init_schema(self) -> None:
-        """Applique les migrations manquantes et les réglages durables.
+        """Apply missing migrations and durable settings.
 
-        La vérification de version et la sauvegarde éventuelle sont faites
-        avant toute écriture. Une base créée par une version plus récente
-        lève :class:`db.migrator.DatabaseTooNewError`.
+        The version check and any backup happen before any write. A database
+        created by a newer version raises
+        :class:`db.migrator.DatabaseTooNewError`.
         """
         migrate(self.path, backup_dir=self.backup_dir)
         with self.connect() as connection:
@@ -70,15 +70,15 @@ class Database:
             )
 
     def merge_seed(self, seed_path: Path | str) -> int:
-        """Insère les donnes absentes d'une base seed, sans rien modifier d'autre.
+        """Insert deals missing from a seed database without changing anything else.
 
-        La clé d'unicité est ``deal_key`` (source + numéro Microsoft ou
-        graine). Les donnes déjà présentes, les parties, les coups, les
-        statistiques et les préférences ne sont jamais modifiés.
+        The unique key is ``deal_key`` (source plus Microsoft number or seed).
+        Existing deals, games, moves, statistics and preferences are never
+        modified.
         """
         seed = Path(seed_path)
         if not seed.is_file():
-            logger.warning("Base seed absente : %s", seed)
+            logger.warning("Seed database missing: %s", seed)
             return 0
         if seed.resolve() == self.path.resolve():
             return 0
@@ -108,7 +108,7 @@ class Database:
             )
             source.row_factory = sqlite3.Row
         except sqlite3.Error as exc:
-            logger.warning("Base seed illisible (%s) : %s", seed, exc)
+            logger.warning("Unreadable seed database (%s): %s", seed, exc)
             return 0
 
         try:
@@ -117,7 +117,7 @@ class Database:
                     f"SELECT {', '.join(columns)} FROM deals"
                 ).fetchall()
             except sqlite3.Error as exc:
-                logger.warning("Table deals absente de la base seed %s : %s", seed, exc)
+                logger.warning("deals table missing from seed database %s: %s", seed, exc)
                 return 0
         finally:
             source.close()
@@ -139,11 +139,11 @@ class Database:
                 connection.execute("ROLLBACK")
                 raise
         if inserted:
-            logger.info("%s donne(s) seed ajoutée(s) au réservoir.", inserted)
+            logger.info("%s seed deal(s) added to the pool.", inserted)
         return inserted
 
     # ------------------------------------------------------------------
-    # Donnes
+    # Deals
     # ------------------------------------------------------------------
     @staticmethod
     def deal_key(source: str, number: int | None, seed: str | None) -> str:
@@ -166,7 +166,7 @@ class Database:
         solution_length: int,
         in_pool: bool = True,
     ) -> int:
-        """Insère une donne vérifiée et renvoie son identifiant."""
+        """Insert a verified deal and return its identifier."""
         key = self.deal_key(source, number, seed)
         now = utc_now()
         with self.connect() as connection:
@@ -225,10 +225,10 @@ class Database:
             return dict(row) if row else None
 
     def pick_pool_deal(self, level: int, max_freecells: int | None = None) -> dict[str, Any] | None:
-        """Donne vérifiée du niveau demandé, la moins récemment utilisée.
+        """Verified deal of the requested level, least recently used.
 
-        ``max_freecells`` filtre les donnes solubles avec la variante demandée
-        (le minimum de cellules de la donne doit être inférieur ou égal).
+        ``max_freecells`` filters deals solvable with the requested variant
+        (the deal's minimum cell count must be less than or equal to it).
         """
         cell_clause = ""
         cell_params: tuple[int, ...] = ()
@@ -243,7 +243,7 @@ class Database:
             ).fetchone()
             if row:
                 return dict(row)
-            # Repli : niveau le plus proche, pour ne jamais bloquer le joueur.
+            # Fallback: nearest level, never block the player.
             row = connection.execute(
                 "SELECT * FROM deals WHERE in_pool = 1" + cell_clause +
                 " ORDER BY ABS(level - ?) ASC, used_count ASC, id ASC LIMIT 1",
@@ -276,7 +276,7 @@ class Database:
             )
 
     def random_pool_deal(self, exclude_ids: list[int] | None = None) -> dict[str, Any] | None:
-        """Une donne du réservoir au hasard (pour le mode découverte)."""
+        """A random deal from the pool (for discovery mode)."""
         with self.connect() as connection:
             if exclude_ids:
                 placeholders = ",".join("?" for _ in exclude_ids)
@@ -292,7 +292,7 @@ class Database:
             return dict(row) if row else None
 
     # ------------------------------------------------------------------
-    # Parties et coups
+    # Games and moves
     # ------------------------------------------------------------------
     def start_game(self, deal_id: int, *, level: int, mode: str = "normal") -> int:
         with self.connect() as connection:
@@ -358,7 +358,7 @@ class Database:
             )
 
     def replace_moves(self, game_id: int, entries: list[dict[str, Any]]) -> None:
-        """Réécrit l'historique persistant d'une partie (après undo/redo)."""
+        """Rewrite a game's persistent history (after undo/redo)."""
         with self.connect() as connection:
             connection.execute("DELETE FROM moves WHERE game_id = ?", (game_id,))
             now = utc_now()
@@ -399,7 +399,7 @@ class Database:
             return [dict(row) for row in rows]
 
     # ------------------------------------------------------------------
-    # Statistiques
+    # Statistics
     # ------------------------------------------------------------------
     def stats(self) -> dict[str, Any]:
         with self.connect() as connection:
@@ -461,7 +461,7 @@ class Database:
         }
 
     def suggested_level(self, recent: list[dict[str, Any]] | None = None) -> int:
-        """Niveau conseillé selon la règle des 5 victoires / 3 abandons."""
+        """Suggested level using the 5 wins / 3 abandonments rule."""
         if recent is None:
             with self.connect() as connection:
                 rows = connection.execute(
@@ -486,7 +486,7 @@ class Database:
         return current
 
     # ------------------------------------------------------------------
-    # Progression et réglages
+    # Progress and settings
     # ------------------------------------------------------------------
     def get_progress(self) -> dict[str, dict[str, Any]]:
         with self.connect() as connection:

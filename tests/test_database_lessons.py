@@ -1,4 +1,4 @@
-"""Tests de la base, des leçons et de la progression."""
+"""Tests for the database, lessons and progress."""
 
 from __future__ import annotations
 
@@ -17,16 +17,16 @@ def test_progress_unlocks_lessons(tmp_path: Path) -> None:
     assert lessons[0]["status"] == "available"
     assert lessons[1]["status"] == "locked"
 
-    result = grade_lesson("01-regles", [0, 2])
+    result = grade_lesson("01-rules", [0, 2])
     assert result["passed"]
-    complete_lesson("01-regles", database)
+    complete_lesson("01-rules", database)
     lessons = lessons_with_progress(database)
     assert lessons[0]["status"] == "completed"
     assert lessons[1]["status"] == "available"
 
 
 def test_lesson_grade_failure() -> None:
-    result = grade_lesson("02-fondations", [0, 0])
+    result = grade_lesson("02-foundations", [0, 0])
     assert not result["passed"]
     assert result["correct"] == 1
 

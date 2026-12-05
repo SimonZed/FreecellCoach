@@ -692,7 +692,7 @@ a { color: inherit; }
 .plan-card.red { color: var(--red); }
 .plan-card.black { color: var(--ink); }
 
-/* ---------------------------------------------------------------- Mémo */
+/* ---------------------------------------------------------------- Memo */
 .memo-panel { padding: 16px 18px; }
 .memo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .memo-item { display: flex; gap: 8px; align-items: flex-start; }

@@ -1,0 +1,72 @@
+{
+  "id": "05-low-cards",
+  "order": 5,
+  "title": "Freeing low cards",
+  "summary": "Aces and 2s are the keys to progress: count what covers them.",
+  "content": [
+    "Each freed Ace opens its foundation and lets a whole suit move up. The 2s follow immediately.",
+    "For each Ace and each 2, ask yourself: how many cards are above it? Those cards are obstacles to move before you can progress.",
+    "Low cards buried under a King or Queen are the most costly. The game plan flags them as priorities.",
+    "Conversely, an accessible Ace with no 2 behind it is not always the absolute priority: look at the complete chain for that suit."
+  ],
+  "position": {
+    "columns": [
+      [
+        "AH",
+        "7C",
+        "KS"
+      ],
+      [
+        "2D"
+      ],
+      [],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "freecells": [
+      null,
+      null,
+      null,
+      null
+    ],
+    "foundations": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "note": "The A♥ is at the very bottom of the first column."
+  },
+  "quiz": [
+    {
+      "question": "Is an Ace with 4 cards above it accessible?",
+      "options": [
+        "Yes, just click it",
+        "No, you must first move the 4 cards",
+        "Yes, if it is red",
+        "No, an Ace can never be freed"
+      ],
+      "answer": 1,
+      "explanation": "As long as cards are above it, the Ace is buried."
+    },
+    {
+      "question": "What does a low card's depth tell you?",
+      "options": [
+        "The number of cards above it",
+        "Its color",
+        "The number of foundations",
+        "The remaining time"
+      ],
+      "answer": 0,
+      "explanation": "Depth measures the obstacles to move before reaching the card."
+    }
+  ],
+  "application": {
+    "level": 4,
+    "ms": 9,
+    "note": "Use the Analysis panel to spot buried cards."
+  }
+}

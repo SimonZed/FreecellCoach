@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
-"""Importe les 52 cartes de SVGCards dans ``static/cards``.
+"""Import the 52 cards from SVGCards into ``static/cards``.
 
 Source
 ------
-Projet : https://github.com/saulspatz/SVGCards
-Commit  : f8df28774736ea2545fc8e7fb693eb55ce031945
-Dossier : Decks/Horizontal2/svgs (index côte à côte, deux couleurs)
-Licence : domaine public (les figures sont de Byron Knoll, domaine public).
+Project: https://github.com/saulspatz/SVGCards
+Commit:  f8df28774736ea2545fc8e7fb693eb55ce031945
+Folder:  Decks/Horizontal2/svgs (side-by-side indices, two colors)
+License: public domain (figures by Byron Knoll, public domain).
 
-Le script peut télécharger exactement ce commit ou lire une copie locale :
+The script can download exactly this commit or read a local copy:
 
     python tools/import_cards.py
-    python tools/import_cards.py --source-dir /chemin/vers/SVGCards
-    python tools/import_cards.py --source-dir /chemin/vers/Decks/Horizontal2/svgs
+    python tools/import_cards.py --source-dir /path/to/SVGCards
+    python tools/import_cards.py --source-dir /path/to/Decks/Horizontal2/svgs
     python tools/import_cards.py --indices EN
 
-Traitement
+Processing
 ----------
-- renommage ``clubAce.svg`` → ``AC.svg``, ``heart10.svg`` → ``TH.svg``, etc. ;
-- en mode ``FR``, remplacement des contenus des éléments ``<text>`` J/Q/K
-  par V/D/R dans les deux coins, sans toucher aux autres textes ;
-- optimisation SVG avec scour (précision 6, transformations non arrondies) ;
-- suppression des attributs width/height de la racine <svg>, viewBox conservé ;
-- si un SVG reste au-dessus de 250 Kio, export PNG 420×630 (2×) avec
-  resvg-py, puis suppression de l'ancien SVG du même code ;
-- budget total vérifié : moins de 3 Mio pour les 52 cartes ;
-- ``static/cards/formats.json`` indique l'extension réellement utilisée ;
-- ``static/cards/CREDITS.md`` documente la source et les figures ;
-- ``static/cards/back.svg`` existant n'est jamais modifié.
+- rename ``clubAce.svg`` → ``AC.svg``, ``heart10.svg`` → ``TH.svg``, etc.;
+- in ``FR`` mode, replace the contents of J/Q/K ``<text>`` elements with
+  V/D/R in both corners, without touching other text;
+- optimize SVG with scour (precision 6, unrounded transformations);
+- remove width/height from the root <svg>, keeping viewBox;
+- if an SVG stays above 250 KiB, export a 420×630 PNG (2×) with resvg-py,
+  then delete the old SVG for the same code;
+- verify the total budget: less than 3 MiB for the 52 cards;
+- ``static/cards/formats.json`` records the extension actually used;
+- ``static/cards/CREDITS.md`` documents the source and the figures;
+- the existing ``static/cards/back.svg`` is never modified.
 
-Dépendances de l'outil : ``scour`` et ``resvg-py`` (voir requirements-dev.txt).
+Tool dependencies: ``scour`` and ``resvg-py`` (see requirements-dev.txt).
 """
 
 from __future__ import annotations
@@ -52,12 +52,12 @@ SOURCE_RAW = (
     "https://raw.githubusercontent.com/saulspatz/SVGCards/"
     f"{SOURCE_COMMIT}/{SOURCE_SUBDIR}/"
 )
-SOURCE_LICENSE = "domaine public"
-FIGURES_CREDIT = "Byron Knoll (domaine public)"
+SOURCE_LICENSE = "public domain"
+FIGURES_CREDIT = "Byron Knoll (public domain)"
 
 CARD_LIMIT = 250 * 1024
 TOTAL_LIMIT = 3 * 1024 * 1024
-INDICES = "FR"  # "FR" (V/D/R) ou "EN" (J/Q/K)
+INDICES = "EN"  # "FR" (V/D/R) or "EN" (J/Q/K)
 
 SUITS = (
     ("club", "C"),
@@ -118,7 +118,7 @@ def _resolve_source_dir(source_dir: Path | None) -> Path | None:
     if nested.is_dir():
         candidate = nested
     if not candidate.is_dir():
-        raise SystemExit(f"Dossier source introuvable : {candidate}")
+        raise SystemExit(f"Source directory not found: {candidate}")
     return candidate
 
 
@@ -127,12 +127,12 @@ def _read_source(source_dir: Path | None, name: str) -> bytes:
         return _download(name)
     path = source_dir / name
     if not path.is_file():
-        raise SystemExit(f"Fichier source manquant : {path}")
+        raise SystemExit(f"Missing source file: {path}")
     return path.read_bytes()
 
 
 def localize_indices(svg_text: str, indices: str) -> str:
-    """Remplace uniquement les index J/Q/K des éléments ``<text>``."""
+    """Replace only J/Q/K indices in ``<text>`` elements."""
     if indices.upper() != "FR":
         return svg_text
 
@@ -142,8 +142,8 @@ def localize_indices(svg_text: str, indices: str) -> str:
         replacement = FRENCH_INDICES.get(plain)
         if replacement is None:
             return block
-        # Le texte peut être direct ou dans un <tspan>. On ne remplace que
-        # l'occurrence portée par ce bloc <text>, jamais un autre texte.
+        # Text can be direct or inside a <tspan>. Replace only the occurrence
+        # carried by this <text> block, never another text.
         return re.sub(
             rf"(>\s*){re.escape(plain)}(\s*<)",
             rf"\g<1>{replacement}\g<2>",
@@ -155,11 +155,10 @@ def localize_indices(svg_text: str, indices: str) -> str:
 
 
 def strip_root_dimensions(svg_text: str) -> str:
-    """Retire width/height de la balise <svg> racine, en gardant viewBox.
+    """Remove width/height from the root <svg> tag, keeping viewBox.
 
-    Les cartes doivent toujours remplir leur conteneur CSS ; une largeur
-    intrinsèque de 210 px empêcherait l'adaptation aux cellules, fondations et
-    mini-positions.
+    Cards must always fill their CSS container; an intrinsic width of 210 px
+    would prevent them from adapting to cells, foundations and mini-positions.
     """
     def replace_root(match: re.Match[str]) -> str:
         root = match.group(0)
@@ -169,17 +168,17 @@ def strip_root_dimensions(svg_text: str) -> str:
 
 
 def optimize_svg(svg_text: str) -> bytes:
-    """Optimise un SVG avec scour, en conservant un rendu fidèle."""
+    """Optimize an SVG with scour while preserving faithful rendering."""
     try:
         import scour.scour as scour
-    except ImportError as exc:  # pragma: no cover - dépendance outil
+    except ImportError as exc:  # pragma: no cover - tool dependency
         raise SystemExit(
-            "scour est requis : python -m pip install -r requirements-dev.txt"
+            "scour is required: python -m pip install -r requirements-dev.txt"
         ) from exc
 
     options = scour.generateDefaultOptions()
-    # Ne jamais arrondir les transformations des index : scale(1.0396…)
-    # devenait scale(1 .96), ce qui décalait les figures rouges hors carte.
+    # Never round index transformations: scale(1.0396…) used to become
+    # scale(1 .96), which shifted red figures off the card.
     options.digits = 6
     options.cdigits = 6
     options.strip_comments = True
@@ -196,12 +195,12 @@ def optimize_svg(svg_text: str) -> bytes:
 
 
 def _compress_png(data: bytes) -> bytes:
-    """Réduit un PNG si nécessaire, sans changer ses dimensions."""
+    """Shrink a PNG if needed without changing its dimensions."""
     if len(data) <= CARD_LIMIT:
         return data
     try:
         from PIL import Image
-    except ImportError:  # pragma: no cover - dépendance optionnelle
+    except ImportError:  # pragma: no cover - optional dependency
         return data
     image = Image.open(io.BytesIO(data)).convert("RGBA")
     buffer = io.BytesIO()
@@ -210,12 +209,12 @@ def _compress_png(data: bytes) -> bytes:
 
 
 def render_png(svg_text: str) -> bytes:
-    """Rend le SVG en PNG 420×630 (2× le format 210×315)."""
+    """Render the SVG to a 420×630 PNG (2× the 210×315 format)."""
     try:
         import resvg_py
-    except ImportError as exc:  # pragma: no cover - dépendance outil
+    except ImportError as exc:  # pragma: no cover - tool dependency
         raise SystemExit(
-            "resvg-py est requis : python -m pip install -r requirements-dev.txt"
+            "resvg-py is required: python -m pip install -r requirements-dev.txt"
         ) from exc
     return _compress_png(
         resvg_py.svg_to_bytes(svg_string=svg_text, width=420, height=630)
@@ -251,7 +250,7 @@ def build_assets(
             size = asset.output_size
             print(
                 f"[{index:02d}/52] {source_name:18s} -> {code}.{asset.output_format} "
-                f"({size / 1024:.1f} Kio)",
+                f"({size / 1024:.1f} KiB)",
                 flush=True,
             )
     _enforce_total_budget(assets, verbose=verbose)
@@ -262,7 +261,7 @@ def _enforce_total_budget(assets: list[CardAsset], *, verbose: bool = False) -> 
     total = sum(asset.output_size for asset in assets)
     if total <= TOTAL_LIMIT:
         return
-    # Convertit les plus gros SVG en PNG tant que cela améliore le total.
+    # Convert the largest SVGs to PNG as long as it improves the total.
     for asset in sorted(assets, key=lambda item: item.output_size, reverse=True):
         if total <= TOTAL_LIMIT:
             break
@@ -275,38 +274,38 @@ def _enforce_total_budget(assets: list[CardAsset], *, verbose: bool = False) -> 
             total = sum(item.output_size for item in assets)
             if verbose:
                 print(
-                    f"Budget global : {asset.code} converti en PNG "
-                    f"({len(png) / 1024:.1f} Kio).",
+                    f"Global budget: {asset.code} converted to PNG "
+                    f"({len(png) / 1024:.1f} KiB).",
                     flush=True,
                 )
     if total > TOTAL_LIMIT:
         raise SystemExit(
-            f"Budget total dépassé : {total / (1024 * 1024):.2f} Mio "
-            f"pour une cible de {TOTAL_LIMIT / (1024 * 1024):.1f} Mio."
+            f"Total budget exceeded: {total / (1024 * 1024):.2f} MiB "
+            f"for a target of {TOTAL_LIMIT / (1024 * 1024):.1f} MiB."
         )
 
 
 def _credits(indices: str, png_codes: list[str]) -> str:
-    png_line = ", ".join(png_codes) if png_codes else "aucune"
+    png_line = ", ".join(png_codes) if png_codes else "none"
     index_note = (
-        "Les index des figures ont été localisés en français (J→V, Q→D, K→R)."
+        "Figure indices were localized to French (J→V, Q→D, K→R)."
         if indices == "FR"
-        else "Les index des figures restent en anglais (J, Q, K)."
+        else "Figure indices remain in English (J, Q, K)."
     )
-    return f"""# Crédits des cartes
+    return f"""# Card credits
 
-- **Source** : [SVGCards]({SOURCE_REPO})
-- **Commit** : `{SOURCE_COMMIT}`
-- **Dossier source** : `{SOURCE_SUBDIR}`
-- **Licence** : {SOURCE_LICENSE}
-- **Figures** : {FIGURES_CREDIT}
-- **Traitement** : `tools/import_cards.py`, indices `{indices}`, optimisation
-  scour, export PNG 420×630 pour les figures trop volumineuses.
-- **Cartes exportées en PNG** : {png_line}
-- **Dos** : `back.svg`, dessin original de FreeCell Coach.
+- **Source**: [SVGCards]({SOURCE_REPO})
+- **Commit**: `{SOURCE_COMMIT}`
+- **Source folder**: `{SOURCE_SUBDIR}`
+- **License**: {SOURCE_LICENSE}
+- **Figures**: {FIGURES_CREDIT}
+- **Processing**: `tools/import_cards.py`, indices `{indices}`, scour
+  optimization, PNG 420×630 export for oversized figures.
+- **Cards exported as PNG**: {png_line}
+- **Back**: `back.svg`, original FreeCell Coach artwork.
 
 {index_note}
-Aucune autre modification de texte n'a été appliquée.
+No other text modification was applied.
 """
 
 
@@ -349,24 +348,24 @@ def write_assets(
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Importe les 52 cartes SVGCards.")
+    parser = argparse.ArgumentParser(description="Import the 52 SVGCards cards.")
     parser.add_argument(
         "--source-dir",
         type=Path,
         default=None,
-        help="Copie locale de SVGCards ou de Decks/Horizontal2/svgs.",
+        help="Local copy of SVGCards or Decks/Horizontal2/svgs.",
     )
     parser.add_argument(
         "--indices",
         choices=("FR", "EN"),
         default=INDICES,
-        help=f"Index des figures : FR (V/D/R, défaut) ou EN (J/Q/K).",
+        help="Figure indices: FR (V/D/R) or EN (J/Q/K, default).",
     )
     parser.add_argument(
         "--output",
         type=Path,
         default=DEFAULT_OUTPUT,
-        help="Dossier de sortie (défaut : static/cards).",
+        help="Output folder (default: static/cards).",
     )
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args(argv)
@@ -382,11 +381,11 @@ def main(argv: list[str] | None = None) -> int:
     png_count = sum(1 for asset in assets if asset.output_format == "png")
     if not args.quiet:
         print()
-        print(f"52 cartes écrites dans {args.output.resolve()}")
-        print(f"Indices : {args.indices}")
-        print(f"PNG de secours : {png_count}")
-        print(f"Taille totale : {total / (1024 * 1024):.2f} Mio")
-        print(f"Manifeste : {args.output.resolve() / 'formats.json'}")
+        print(f"52 cards written to {args.output.resolve()}")
+        print(f"Indices: {args.indices}")
+        print(f"PNG fallbacks: {png_count}")
+        print(f"Total size: {total / (1024 * 1024):.2f} MiB")
+        print(f"Manifest: {args.output.resolve() / 'formats.json'}")
     return 0
 
 

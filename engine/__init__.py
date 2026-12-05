@@ -1,1 +1,1 @@
-"""Moteur de jeu FreeCell : cartes, état, règles et génération de donnes."""
+"""FreeCell game engine: cards, state, rules and deal generation."""

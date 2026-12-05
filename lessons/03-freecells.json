@@ -1,0 +1,72 @@
+{
+  "id": "03-freecells",
+  "order": 3,
+  "title": "Free-cell economy",
+  "summary": "A cell is a scarce resource: every card that goes in must come out.",
+  "content": [
+    "A free cell immediately makes a card available, but it consumes a resource. The more cells you use, the smaller your supermoves become.",
+    "Before putting a card in a cell, look for a column destination. If the card can go onto a card of one higher rank, that is often preferable.",
+    "It is sometimes justified to use a cell to free an Ace or a 2. It is an investment: the low card you free is worth more than the cell you spend.",
+    "The supermove formula uses the number of empty cells: keeping cells free means keeping moving power."
+  ],
+  "position": {
+    "columns": [
+      [
+        "6S"
+      ],
+      [
+        "5C"
+      ],
+      [
+        "7D"
+      ],
+      [],
+      [],
+      [],
+      [],
+      []
+    ],
+    "freecells": [
+      "5H",
+      null,
+      null,
+      null
+    ],
+    "foundations": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "note": "The 5♥ is in the first cell."
+  },
+  "quiz": [
+    {
+      "question": "With 2 empty cells and no empty column, how many cards can you move in a supermove?",
+      "options": [
+        "2",
+        "3",
+        "4",
+        "6"
+      ],
+      "answer": 1,
+      "explanation": "(1 + 2 cells) × 2^0 columns = 3 cards."
+    },
+    {
+      "question": "What is the best habit before using a free cell?",
+      "options": [
+        "Check whether a column can take the card",
+        "Always use a cell",
+        "Wait until the end of the game",
+        "Move a foundation"
+      ],
+      "answer": 0,
+      "explanation": "You save a resource if the card can go directly onto a column."
+    }
+  ],
+  "application": {
+    "level": 3,
+    "ms": 4,
+    "note": "Count the cells used on every move."
+  }
+}

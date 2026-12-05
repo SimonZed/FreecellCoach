@@ -1,12 +1,12 @@
-"""Migrateur SQLite versionné par ``PRAGMA user_version``.
+"""SQLite migrator versioned by ``PRAGMA user_version``.
 
-Le schéma de base (``db/schema.sql``) correspond à la version 1. Les
-migrations suivantes vivent dans ``db/migrations/`` et sont nommées
-``002_description.sql``, ``003_description.sql``, etc.
+The baseline schema (``db/schema.sql``) is version 1. Later migrations live
+in ``db/migrations/`` and are named ``002_description.sql``,
+``003_description.sql``, etc.
 
-Chaque fichier est appliqué dans sa propre transaction, avec la mise à jour
-de ``PRAGMA user_version`` dans la même transaction. Une sauvegarde cohérente
-de la base est faite avant de commencer une série de migrations.
+Each file is applied in its own transaction, with ``PRAGMA user_version``
+updated in the same transaction. A consistent database backup is taken before
+starting a series of migrations.
 """
 
 from __future__ import annotations
@@ -26,20 +26,20 @@ _BACKUP_KEEP = 3
 
 
 class MigrationError(RuntimeError):
-    """Erreur de migration (fichier invalide, SQL en échec, etc.)."""
+    """Migration error (invalid file, failing SQL, etc.)."""
 
 
 class DatabaseTooNewError(MigrationError):
-    """La base a été créée par une version plus récente de l'application."""
+    """The database was created by a newer version of the application."""
 
     def __init__(self, current: int, supported: int) -> None:
         self.current = current
         self.supported = supported
         super().__init__(
-            "La base de données FreeCell Coach a été créée par une version plus "
-            f"récente de l'application (schéma {current}, version prise en charge "
-            f"{supported}). Aucune écriture n'a été effectuée. Installez la "
-            "dernière version de FreeCell Coach ou restaurez une sauvegarde."
+            "The FreeCell Coach database was created by a newer version of the "
+            f"application (schema {current}, supported version "
+            f"{supported}). No write was performed. Install the latest "
+            "version of FreeCell Coach or restore a backup."
         )
 
 
@@ -58,7 +58,7 @@ class MigrationResult:
 
 
 def discover_migrations(migrations_dir: Path | str | None = None) -> list[Migration]:
-    """Liste les migrations SQL valides, triées par version croissante."""
+    """List valid SQL migrations, sorted by ascending version."""
     directory = Path(migrations_dir) if migrations_dir is not None else Path(MIGRATIONS_DIR)
     if not directory.is_dir():
         return []
@@ -70,20 +70,20 @@ def discover_migrations(migrations_dir: Path | str | None = None) -> list[Migrat
         version = int(match.group("version"))
         if version < 2:
             raise MigrationError(
-                f"La migration {path.name} doit commencer à la version 002 "
-                "(le schéma de base est déjà la version 1)."
+                f"Migration {path.name} must start at version 002 "
+                "(the baseline schema is already version 1)."
             )
         if version in found:
             raise MigrationError(
-                f"Deux migrations utilisent la version {version} : "
-                f"{found[version].name} et {path.name}."
+                f"Two migrations use version {version}: "
+                f"{found[version].name} and {path.name}."
             )
         found[version] = path
     return [Migration(version=version, path=found[version]) for version in sorted(found)]
 
 
 def known_version(migrations_dir: Path | str | None = None) -> int:
-    """Version de schéma connue par cette application."""
+    """Schema version known by this application."""
     migrations = discover_migrations(migrations_dir)
     return max((BASELINE_VERSION, *(migration.version for migration in migrations)))
 
@@ -94,10 +94,10 @@ def read_user_version(connection: sqlite3.Connection) -> int:
 
 
 def default_backup_dir(db_path: Path | str) -> Path:
-    """Dossier de sauvegarde demandé par l'application de bureau.
+    """Backup directory requested by the desktop application.
 
-    Sur Windows, les sauvegardes vont dans ``%APPDATA%\\FreeCellCoach``.
-    Ailleurs (ou si ``APPDATA`` manque), on sauvegarde à côté de la base.
+    On Windows, backups go to ``%APPDATA%\\FreeCellCoach``. Elsewhere (or if
+    ``APPDATA`` is missing), back up next to the database.
     """
     path = Path(db_path)
     if os.name == "nt":
@@ -114,10 +114,10 @@ def backup_database(
     timestamp: str | None = None,
     keep: int = _BACKUP_KEEP,
 ) -> Path | None:
-    """Sauvegarde cohérente de ``db_path`` avant migration.
+    """Consistent backup of ``db_path`` before migration.
 
-    Utilise l'API de sauvegarde SQLite pour inclure le contenu du WAL. Retourne
-    le chemin créé, ou ``None`` si la base n'existe pas / est vide.
+    Uses the SQLite backup API to include WAL contents. Returns the created
+    path, or ``None`` if the database does not exist / is empty.
     """
     path = Path(db_path)
     if not path.exists() or path.stat().st_size == 0:
@@ -157,12 +157,12 @@ def _prune_backups(directory: Path, db_name: str, keep: int) -> None:
 
 
 def _apply_script(connection: sqlite3.Connection, sql: str, version: int) -> None:
-    """Exécute un script SQL et fixe ``user_version`` dans la même transaction."""
+    """Run a SQL script and set ``user_version`` in the same transaction."""
     wrapped = f"BEGIN IMMEDIATE;\n{sql}\nPRAGMA user_version = {int(version)};\nCOMMIT;"
     try:
         connection.executescript(wrapped)
     except Exception:
-        # ``executescript`` laisse la transaction ouverte après une erreur.
+        # ``executescript`` leaves the transaction open after an error.
         try:
             if connection.in_transaction:
                 connection.execute("ROLLBACK")
@@ -179,11 +179,11 @@ def migrate(
     schema_path: Path | str | None = None,
     backup_timestamp: str | None = None,
 ) -> MigrationResult:
-    """Applique les migrations manquantes à la base.
+    """Apply missing migrations to the database.
 
-    - vérifie d'abord que la base n'est pas plus récente que l'application ;
-    - sauvegarde la base existante avant toute migration ;
-    - applique le schéma baseline puis chaque fichier dans sa transaction.
+    - first check that the database is not newer than the application;
+    - back up the existing database before any migration;
+    - apply the baseline schema then each file in its own transaction.
     """
     path = Path(db_path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -215,8 +215,8 @@ def migrate(
             )
             if backup is None:
                 raise MigrationError(
-                    "Impossible de sauvegarder la base avant migration ; "
-                    "aucune migration n'a été appliquée."
+                    "Could not back up the database before migration; "
+                    "no migration was applied."
                 )
 
         applied: list[int] = []
@@ -229,7 +229,7 @@ def migrate(
                 )
             except Exception as exc:
                 raise MigrationError(
-                    f"Échec du schéma de base ({schema.name}) : {exc}"
+                    f"Baseline schema failed ({schema.name}): {exc}"
                 ) from exc
             current_version = BASELINE_VERSION
             applied.append(BASELINE_VERSION)
@@ -245,7 +245,7 @@ def migrate(
                 )
             except Exception as exc:
                 raise MigrationError(
-                    f"Échec de la migration {migration.path.name} : {exc}"
+                    f"Migration {migration.path.name} failed: {exc}"
                 ) from exc
             current_version = migration.version
             applied.append(migration.version)

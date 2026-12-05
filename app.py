@@ -1,7 +1,7 @@
-"""Application Flask de FreeCell Coach.
+"""Flask application for FreeCell Coach.
 
-Routes HTML + API JSON. Le serveur reste la source de vérité : chaque coup,
-chaque indice et chaque vérification de solvabilité passent par le moteur.
+HTML routes plus a JSON API. The server remains the source of truth: every
+move, every hint and every solvability check goes through the engine.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ from coach.lessons import (
 from coach.narration import is_enabled as narration_enabled
 from coach.narration import narrate
 from coach.plan import build_plan
-from coach.texts_fr import TEXTS
+from coach.texts import TEXTS
 from db.migrator import DatabaseTooNewError
 from db.repository import Database
 from engine.rules import legal_moves, describe_move
@@ -48,7 +48,7 @@ def create_app(
     db_path: Path | str | None = None,
     seed_path: Path | str | None = None,
 ) -> Flask:
-    """Fabrique l'application (utile aux tests avec une base temporaire)."""
+    """Application factory (useful for tests with a temporary database)."""
     config.ensure_directories()
     config.configure_logging()
     if db_path is None:
@@ -67,7 +67,7 @@ def create_app(
     if seed_path is not None:
         inserted = database.merge_seed(seed_path)
         if inserted:
-            logger.info("%s donne(s) ajoutée(s) depuis la base seed.", inserted)
+            logger.info("%s deal(s) added from the seed database.", inserted)
     sync_progress(database)
     pool = DealPool(database)
     service = GameService(database, pool)
@@ -119,7 +119,7 @@ def create_app(
         return jsonify(TEXTS)
 
     # ------------------------------------------------------------------
-    # Donnes et parties
+    # Deals and games
     # ------------------------------------------------------------------
     @app.route("/api/deal/new", methods=["GET", "POST"])
     def new_deal() -> Any:
@@ -202,7 +202,7 @@ def create_app(
         session_id = _required(data, "game_id")
         move = data.get("move")
         if not isinstance(move, dict):
-            raise ApiError("Coup manquant ou mal formé.", 422)
+            raise ApiError("Move is missing or malformed.", 422)
         return jsonify(service.play_move(session_id, move))
 
     @app.post("/api/undo")
@@ -292,11 +292,11 @@ def create_app(
         data = _request_data()
         session_id = data.get("game_id")
         if not session_id:
-            raise ApiError("Paramètre game_id manquant.", 422)
+            raise ApiError("Missing game_id parameter.", 422)
         session = service.get_session(str(session_id))
         plan = build_plan(session.state)
         report = plan["analysis"]
-        result = narrate(report, plan, context="position courante")
+        result = narrate(report, plan, context="current position")
         result["ai_enabled"] = narration_enabled()
         return jsonify(result)
 
@@ -308,7 +308,7 @@ def create_app(
     def solution_for_game() -> Any:
         session_id = request.args.get("game_id")
         if not session_id:
-            raise ApiError("Paramètre game_id manquant.", 422)
+            raise ApiError("Missing game_id parameter.", 422)
         return jsonify(service.solution(session_id))
 
     # ------------------------------------------------------------------
@@ -349,7 +349,7 @@ def create_app(
         )
 
     # ------------------------------------------------------------------
-    # Leçons, statistiques, réglages, réservoir
+    # Lessons, statistics, settings, deal pool
     # ------------------------------------------------------------------
     @app.get("/api/lessons")
     def lessons() -> Any:
@@ -359,7 +359,7 @@ def create_app(
     def lesson_detail(lesson_id: str) -> Any:
         lesson = get_lesson(lesson_id)
         if lesson is None:
-            raise ApiError("Leçon introuvable.", 404)
+            raise ApiError("Lesson not found.", 404)
         progress = database.get_progress().get(lesson_id, {})
         data = dict(lesson)
         data.pop("_file", None)
@@ -371,11 +371,11 @@ def create_app(
     def submit_lesson(lesson_id: str) -> Any:
         progress = database.get_progress().get(lesson_id, {})
         if progress.get("status") == "locked":
-            raise ApiError("Cette leçon est encore verrouillée.", 403)
+            raise ApiError("This lesson is still locked.", 403)
         data = _request_data()
         answers = data.get("answers", [])
         if not isinstance(answers, list):
-            raise ApiError("Réponses invalides.", 422)
+            raise ApiError("Invalid answers.", 422)
         result = grade_lesson(lesson_id, [int(value) for value in answers])
         if result.get("passed"):
             result.update(complete_lesson(lesson_id, database))
@@ -386,7 +386,7 @@ def create_app(
     def finish_lesson(lesson_id: str) -> Any:
         progress = database.get_progress().get(lesson_id, {})
         if progress.get("status") == "locked":
-            raise ApiError("Cette leçon est encore verrouillée.", 403)
+            raise ApiError("This lesson is still locked.", 403)
         result = complete_lesson(lesson_id, database)
         result["lessons"] = lessons_with_progress(database)
         return jsonify(result)
@@ -429,7 +429,7 @@ def create_app(
         return jsonify(pool.summary())
 
     # ------------------------------------------------------------------
-    # Erreurs
+    # Errors
     # ------------------------------------------------------------------
     @app.errorhandler(ApiError)
     def handle_api_error(error: ApiError) -> Any:
@@ -446,10 +446,10 @@ def create_app(
 
     @app.errorhandler(Exception)
     def unhandled(error: Exception) -> Any:
-        logger.exception("Erreur non gérée : %s", error)
+        logger.exception("Unhandled error: %s", error)
         if request.path.startswith("/api/"):
-            return jsonify({"error": "Erreur interne du serveur."}), 500
-        return "Erreur interne du serveur.", 500
+            return jsonify({"error": "Internal server error."}), 500
+        return "Internal server error.", 500
 
     return app
 
@@ -458,7 +458,7 @@ def create_app(
 # Helpers
 # ----------------------------------------------------------------------
 def _card_formats() -> dict[str, Any]:
-    """Charge le manifeste SVG/PNG produit par ``tools/import_cards.py``."""
+    """Load the SVG/PNG manifest produced by ``tools/import_cards.py``."""
     path = config.STATIC_DIR / "cards" / "formats.json"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
@@ -477,7 +477,7 @@ def _request_data() -> dict[str, Any]:
 def _required(data: dict[str, Any], key: str) -> str:
     value = data.get(key)
     if not value:
-        raise ApiError(f"Paramètre {key} manquant.", 422)
+        raise ApiError(f"Missing {key} parameter.", 422)
     return str(value)
 
 
@@ -486,7 +486,7 @@ def _as_bool(value: Any, default: bool = False) -> bool:
         return default
     if isinstance(value, bool):
         return value
-    return str(value).strip().lower() in ("1", "true", "yes", "on", "oui")
+    return str(value).strip().lower() in ("1", "true", "yes", "on")
 
 
 def _parse_state_payload(data: dict[str, Any]) -> State:
@@ -496,33 +496,33 @@ def _parse_state_payload(data: dict[str, Any]) -> State:
             try:
                 return State.from_dict(state_data)
             except (KeyError, TypeError, ValueError) as exc:
-                raise ApiError(f"Position invalide : {exc}", 422) from exc
+                raise ApiError(f"Invalid position: {exc}", 422) from exc
         if isinstance(state_data, str):
             try:
                 return State.from_text(state_data)
             except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
-                raise ApiError(f"Position invalide : {exc}", 422) from exc
+                raise ApiError(f"Invalid position: {exc}", 422) from exc
     if "state_text" in data and isinstance(data["state_text"], str):
         raw = data["state_text"].strip()
         try:
             return State.from_text(raw)
         except (json.JSONDecodeError, KeyError, TypeError, ValueError):
-            # Le champ accepte aussi un position_code base64/zip produit par
+            # The field also accepts a base64/zip position_code produced by
             # /api/position/export.
             try:
                 return State.from_position_code(raw)
             except Exception as exc:
-                raise ApiError(f"Position invalide : {exc}", 422) from exc
+                raise ApiError(f"Invalid position: {exc}", 422) from exc
     if "position_code" in data and isinstance(data["position_code"], str):
         try:
             return State.from_position_code(data["position_code"])
         except Exception as exc:
-            raise ApiError(f"Code de position invalide : {exc}", 422) from exc
-    raise ApiError("Aucune position fournie (state, state_text ou position_code).", 422)
+            raise ApiError(f"Invalid position code: {exc}", 422) from exc
+    raise ApiError("No position supplied (state, state_text or position_code).", 422)
 
 
-# L'application globale n'est créée que hors pytest pour éviter de lancer un
-# travailleur de fond pendant les tests unitaires.
+# The global application is only created outside pytest to avoid starting a
+# background worker during unit tests.
 _startup_error: Exception | None = None
 if "pytest" not in sys.modules and os.environ.get("FREECELL_SKIP_GLOBAL_APP") != "1":
     try:
@@ -530,13 +530,13 @@ if "pytest" not in sys.modules and os.environ.get("FREECELL_SKIP_GLOBAL_APP") !=
     except DatabaseTooNewError as exc:
         app = None  # type: ignore[assignment]
         _startup_error = exc
-else:  # pragma: no cover - tests et scripts de benchmark
+else:  # pragma: no cover - tests and benchmark scripts
     app = None  # type: ignore[assignment]
 
 
 if __name__ == "__main__":
     if _startup_error is not None:
-        print(f"Impossible de démarrer FreeCell Coach : {_startup_error}", file=sys.stderr)
+        print(f"Could not start FreeCell Coach: {_startup_error}", file=sys.stderr)
         raise SystemExit(2)
     config.configure_logging()
     application = app or create_app()

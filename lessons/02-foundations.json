@@ -1,0 +1,41 @@
+{
+  "id": "02-foundations",
+  "order": 2,
+  "title": "Foundations and auto-play",
+  "summary": "Recognize safe foundation moves and let the automation work.",
+  "content": [
+    "A card can move to the foundation when it is the next card of its suit: the Ace, then the 2, then the 3, and so on.",
+    "Safe auto-play always moves Aces and 2s. For a rank R ≥ 3, it waits until both rank R-1 cards of the opposite color are already on the foundations.",
+    "Example: the 5♥ can move automatically once the 4♠ and 4♣ are on the foundations. Those two black cards can no longer need the 5♥ as support.",
+    "If a card is not moved automatically, you can still move it by hand. Just ask yourself whether it could still serve as support."
+  ],
+  "quiz": [
+    {
+      "question": "When can the 5♥ move automatically to the foundation?",
+      "options": [
+        "As soon as the 4♥ is on the foundation",
+        "When the 4♠ and 4♣ are on the foundations",
+        "When the 6♠ and 6♣ are on the foundations",
+        "Always"
+      ],
+      "answer": 1,
+      "explanation": "The safe rule requires both lower cards of the opposite color."
+    },
+    {
+      "question": "Are Aces and 2s always moved automatically?",
+      "options": [
+        "Yes, as soon as they are accessible",
+        "Only if the foundations are empty",
+        "Never",
+        "Only at the end of the game"
+      ],
+      "answer": 0,
+      "explanation": "Aces and 2s are always considered safe."
+    }
+  ],
+  "application": {
+    "level": 2,
+    "ms": 3,
+    "note": "Watch the automatic moves and the foundations."
+  }
+}

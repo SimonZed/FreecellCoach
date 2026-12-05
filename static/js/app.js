@@ -1,7 +1,7 @@
 /* =========================================================================
-   FreeCell Coach — application cliente.
-   Aucun framework : DOM natif, appels JSON au serveur Flask, rendu des cartes
-   SVG. Le serveur reste la source de vérité pour chaque coup.
+   FreeCell Coach — client application.
+   No framework: native DOM, JSON calls to the Flask server, SVG card
+   rendering. The server remains the source of truth for every move.
    ========================================================================= */
 (() => {
   "use strict";
@@ -9,11 +9,11 @@
   const T = (key, fallback = "") => (window.FC_TEXTS && window.FC_TEXTS[key]) || fallback || key;
   const SUITS = ["C", "D", "H", "S"];
   const SUIT_SYMBOL = { C: "♣", D: "♦", H: "♥", S: "♠" };
-  const SUIT_NAME = { C: "trèfle", D: "carreau", H: "cœur", S: "pique" };
+  const SUIT_NAME = { C: "clubs", D: "diamonds", H: "hearts", S: "spades" };
   const RED = new Set(["D", "H"]);
   const LEVELS = [1, 2, 3, 4, 5];
-  const LEVEL_NAMES = { 1: "Débutant", 2: "Intermédiaire", 3: "Confirmé", 4: "Avancé", 5: "Expert" };
-  const RESULT_LABELS = { won: "gagnée", lost: "perdue", abandoned: "abandonnée" };
+  const LEVEL_NAMES = { 1: "Beginner", 2: "Intermediate", 3: "Skilled", 4: "Advanced", 5: "Expert" };
+  const RESULT_LABELS = { won: "won", lost: "lost", abandoned: "abandoned" };
   const resultWord = (result) => RESULT_LABELS[result] || "—";
   const cardFormat = (code) => window.FC_CARD_FORMATS?.cards?.[code] || "svg";
   const cardSrc = (code) => `/static/cards/${encodeURIComponent(code)}.${cardFormat(code)}`;
@@ -62,7 +62,7 @@
   const refs = {};
 
   // ==================================================================
-  // Initialisation
+  // Initialization
   // ==================================================================
   document.addEventListener("DOMContentLoaded", init);
 
@@ -81,7 +81,7 @@
       state.stats = stats;
       state.prefs.defaultLevel = clamp(stats.suggested_level || 1, 1, 5);
       renderPoolBars();
-    } catch (_) { /* le jeu reste utilisable sans statistiques */ }
+    } catch (_) { /* the game remains usable without statistics */ }
 
     let last = null;
     try { last = JSON.parse(localStorage.getItem("fc_last_deal") || "null"); } catch (_) {}
@@ -135,7 +135,7 @@
   }
 
   // ==================================================================
-  // API et utilitaires
+  // API and utilities
   // ==================================================================
   async function api(path, options = {}) {
     const opts = { ...options };
@@ -148,7 +148,7 @@
     let data = null;
     try { data = await response.json(); } catch (_) {}
     if (!response.ok) {
-      const error = new Error(data?.error || `Erreur HTTP ${response.status}`);
+      const error = new Error(data?.error || `HTTP error ${response.status}`);
       error.status = response.status;
       error.data = data;
       throw error;
@@ -162,18 +162,18 @@
   }[ch]));
 
   function cardLabel(code) {
-    if (!code) return "Carte";
+    if (!code) return "Card";
     const suit = code.slice(-1);
     const rank = code.slice(0, -1);
-    const ranks = { A: "As", T: "10", J: "Valet", Q: "Dame", K: "Roi" };
-    return `${ranks[rank] || rank} de ${SUIT_NAME[suit] || suit}`;
+    const ranks = { A: "Ace", T: "10", J: "Jack", Q: "Queen", K: "King" };
+    return `${ranks[rank] || rank} of ${SUIT_NAME[suit] || suit}`;
   }
 
   function miniCard(code) {
     if (!code) return "";
     const suit = code.slice(-1);
     const rank = code.slice(0, -1);
-    const label = rank === "T" ? "10" : (rank === "J" ? "V" : rank === "Q" ? "D" : rank === "K" ? "R" : rank);
+    const label = rank === "T" ? "10" : rank;
     return `<span class="mini-card ${RED.has(suit) ? "red" : "black"}">${esc(label)}${SUIT_SYMBOL[suit] || ""}</span>`;
   }
 
@@ -192,7 +192,7 @@
 
   function showLoading(text) {
     if (!refs.loadingOverlay) return;
-    refs.loadingText.textContent = text || "Chargement…";
+    refs.loadingText.textContent = text || "Loading…";
     refs.loadingOverlay.hidden = false;
   }
   function hideLoading() { if (refs.loadingOverlay) refs.loadingOverlay.hidden = true; }
@@ -200,7 +200,7 @@
   function toast(title, text = "", type = "info", timeout = 5200) {
     const node = document.createElement("div");
     node.className = `toast ${type}`;
-    node.innerHTML = `<div><strong>${esc(title)}</strong>${text ? `<p>${esc(text)}</p>` : ""}</div><button class="toast-close" aria-label="Fermer">✕</button>`;
+    node.innerHTML = `<div><strong>${esc(title)}</strong>${text ? `<p>${esc(text)}</p>` : ""}</div><button class="toast-close" aria-label="Close">✕</button>`;
     node.querySelector(".toast-close").addEventListener("click", () => node.remove());
     refs.toastStack.appendChild(node);
     if (timeout > 0) setTimeout(() => node.remove(), timeout);
@@ -215,7 +215,7 @@
   }
 
   // ==================================================================
-  // Nouvelle donne
+  // New deal
   // ==================================================================
   async function startNewDeal({ source = "pool", level = 1, number = null, seed = null, cells = 4 } = {}) {
     closeModal();
@@ -225,10 +225,10 @@
     hideCheckBanner();
     setBusy(false);
     const loadingText = source === "ms"
-      ? "Vérification de la donne Microsoft…"
+      ? "Checking the Microsoft deal…"
       : source === "random"
-        ? "Vérification de la donne aléatoire…"
-        : "Préparation d'une donne vérifiée…";
+        ? "Checking the random deal…"
+        : "Preparing a verified deal…";
     showLoading(loadingText);
     try {
       const params = new URLSearchParams({
@@ -258,7 +258,7 @@
       if (data.check?.status === "pending") pollCheck();
     } catch (error) {
       hideLoading();
-      toast("Impossible de lancer la donne", error.message || T("error.network"), "danger", 8000);
+      toast("Could not start the deal", error.message || T("error.network"), "danger", 8000);
       renderEmptyWelcome();
     }
   }
@@ -267,14 +267,14 @@
     if (!code) return "?";
     const suit = code.slice(-1);
     const rank = code.slice(0, -1);
-    const label = rank === "T" ? "10" : rank === "J" ? "V" : rank === "Q" ? "D" : rank === "K" ? "R" : rank;
+    const label = rank === "T" ? "10" : rank;
     return `${label}${SUIT_SYMBOL[suit] || suit}`;
   }
 
   function autoMovesText(moves) {
     if (!moves?.length) return "";
     const cards = moves.map((move) => cardSymbol(move.card)).join(", ");
-    return `${cards} ${moves.length > 1 ? "montent" : "monte"} en fondation automatiquement.`;
+    return `${cards} ${moves.length > 1 ? "move" : "moves"} to the foundations automatically.`;
   }
 
   function applyGame(data) {
@@ -304,7 +304,7 @@
     if (data.finished === "won") {
       toast(T("ui.win"), T("ui.deal_won"), "ok", 8000);
     }
-    if (data.message && !["Coup joué.", "Nouvelle donne prête.", "Position importée prête."].includes(data.message)) {
+    if (data.message && !["Move played.", "New deal ready.", "Imported position ready."].includes(data.message)) {
       toast("Coach", data.message, "info", 3200);
     }
     if (data.check?.status === "pending") pollCheck();
@@ -315,24 +315,24 @@
     state.selected = null;
     state.hint = null;
     state.hintTarget = null;
-    refs.dealLabel.textContent = "Aucune donne";
-    refs.dealLevel.textContent = "Niv. 1";
-    refs.dealTitle.textContent = "Bienvenue";
-    refs.dealSubtitle.textContent = "Choisissez une donne pour commencer.";
+    refs.dealLabel.textContent = "No deal";
+    refs.dealLevel.textContent = "Lv. 1";
+    refs.dealTitle.textContent = "Welcome";
+    refs.dealSubtitle.textContent = "Choose a deal to start.";
     refs.board.innerHTML = "";
     refs.freecells.innerHTML = "";
     refs.foundations.innerHTML = "";
-    refs.planList.innerHTML = `<p class="empty-note">Cliquez sur « Nouvelle donne » pour commencer.</p>`;
+    refs.planList.innerHTML = `<p class="empty-note">Click "New deal" to start.</p>`;
     refs.planSummary.textContent = "";
-    refs.analysisContent.innerHTML = `<p class="empty-note">Aucune position chargée.</p>`;
-    refs.journalList.innerHTML = `<li class="empty-note">Aucun coup joué.</li>`;
+    refs.analysisContent.innerHTML = `<p class="empty-note">No position loaded.</p>`;
+    refs.journalList.innerHTML = `<li class="empty-note">No moves played.</li>`;
     refs.summaryPanel.hidden = true;
     stopTimer();
     updateControls();
   }
 
   // ==================================================================
-  // Rendu principal
+  // Main rendering
   // ==================================================================
   function renderGameHeader() {
     if (!state.game) return;
@@ -340,20 +340,20 @@
     const level = clamp(Number(deal.level) || 1, 1, 5);
     const difficulty = deal.difficulty || {};
     const cells = deal.freecells_count != null ? Number(deal.freecells_count) : 4;
-    const variantSuffix = cells !== 4 ? ` · variante ${cells} cellule${cells > 1 ? "s" : ""}` : "";
+    const variantSuffix = cells !== 4 ? ` · ${cells}-cell variant` : "";
     refs.dealLabel.textContent = (deal.label || T("ui.deal")) + variantSuffix;
     refs.dealLevel.textContent = `${T("ui.level_short")} ${level}`;
     refs.dealTitle.textContent = deal.label || T("ui.deal");
     refs.dealSubtitle.textContent = variantSuffix
-      ? `Variante ${cells} cellule${cells > 1 ? "s" : ""} — ${difficulty.description || T(`level.desc.${level}`, "")}`
+      ? `${cells}-cell variant — ${difficulty.description || T(`level.desc.${level}`, "")}`
       : (difficulty.description || T(`level.desc.${level}`, ""));
     refs.levelNumber.textContent = String(level);
     refs.difficultyLabel.textContent = difficulty.label || T(`level.${level}`, LEVEL_NAMES[level]);
     refs.difficultyDots.innerHTML = LEVELS.map((n) => `<i class="${n <= level ? "on" : ""}"></i>`).join("");
     refs.difficultyMeta.textContent = difficulty.score != null ? `${Math.round(difficulty.score)} / 100` : "";
-    refs.dealSolutionLength.textContent = deal.solution_length != null ? `${deal.solution_length} coups` : "—";
+    refs.dealSolutionLength.textContent = deal.solution_length != null ? `${deal.solution_length} moves` : "—";
     refs.dealMinCells.textContent = deal.min_freecells != null ? `${deal.min_freecells}` : "—";
-    refs.dealSource.textContent = (deal.source_label || (deal.source === "ms" ? "Microsoft" : deal.source === "random" ? "Aléatoire" : "Réservoir")) + (cells !== 4 ? ` · ${cells} cell.` : "");
+    refs.dealSource.textContent = (deal.source_label || (deal.source === "ms" ? "Microsoft" : deal.source === "random" ? "Random" : "Pool")) + (cells !== 4 ? ` · ${cells} cell.` : "");
   }
 
   function renderMetrics(snapshot = null) {
@@ -443,7 +443,7 @@
       if (!column.length) {
         const label = document.createElement("div");
         label.className = "column-empty-label";
-        label.textContent = "vide";
+        label.textContent = "empty";
         columnEl.appendChild(label);
       }
       column.forEach((code, depth) => {
@@ -611,7 +611,7 @@
     }
     if (!info.hasMove) {
       shakeCard(element);
-      toast("Carte bloquée", "Cette carte ne peut pas encore être déplacée.", "info", 2600);
+      toast("Blocked card", "This card cannot be moved yet.", "info", 2600);
       return;
     }
     state.selected = { ...info };
@@ -625,7 +625,7 @@
       (move) => move.source === info.location && move.source_index === info.index && move.count === info.count
     );
     if (!moves.length) {
-      toast("Carte bloquée", "Aucun déplacement n'est possible pour cette carte.", "info", 2600);
+      toast("Blocked card", "No move is possible for this card.", "info", 2600);
       return;
     }
     moves.sort((a, b) => moveRank(a) - moveRank(b));
@@ -646,20 +646,20 @@
     if (!state.selected) return;
     const move = selectedMoves().find((m) => m.dest === "column" && m.dest_index === index);
     if (move) { sendMove(move); return; }
-    toast("Destination invalide", "La carte sélectionnée ne peut pas aller sur cette colonne.", "info", 2400);
+    toast("Invalid destination", "The selected card cannot go onto this column.", "info", 2400);
   }
 
   function onFreecellClick(index) {
     if (!state.game || state.game.finished || state.busy || state.demo.active) return;
     if (!state.selected) return;
     let move = selectedMoves().find((m) => m.dest === "freecell" && m.dest_index === index);
-    // Les cellules vides sont interchangeables : cliquer une autre cellule
-    // vide envoie vers la première cellule cible proposée par le serveur.
+    // Empty cells are interchangeable: clicking another empty cell sends
+    // the move to the first target cell offered by the server.
     if (!move && !state.game.state.freecells[index]) {
       move = selectedMoves().find((m) => m.dest === "freecell");
     }
     if (move) { sendMove(move); return; }
-    toast("Cellule indisponible", "Cette cellule ne peut pas recevoir la carte sélectionnée.", "info", 2400);
+    toast("Cell unavailable", "This cell cannot receive the selected card.", "info", 2400);
   }
 
   function onFoundationClick(index) {
@@ -667,7 +667,7 @@
     if (!state.selected) return;
     const move = selectedMoves().find((m) => m.dest === "foundation" && m.dest_index === index);
     if (move) { sendMove(move); return; }
-    toast("Fondation refusée", "La carte sélectionnée n'est pas la suivante de cette fondation.", "info", 2400);
+    toast("Foundation refused", "The selected card is not the next card for this foundation.", "info", 2400);
   }
 
   function tryMoveTo(dest, destIndex) {
@@ -716,7 +716,7 @@
       }
     } catch (error) {
       state.busy = false;
-      toast("Coup refusé", error.message || T("error.invalid_move"), "warning", 4200);
+      toast("Move refused", error.message || T("error.invalid_move"), "warning", 4200);
       renderBoard();
       updateControls();
     } finally {
@@ -726,17 +726,17 @@
   }
 
   // ==================================================================
-  // Plan, analyse, journal, résumé
+  // Plan, analysis, journal, summary
   // ==================================================================
   function renderPlan(plan) {
     if (!plan) {
-      refs.planList.innerHTML = `<p class="empty-note">Le plan apparaîtra ici au début de la donne.</p>`;
+      refs.planList.innerHTML = `<p class="empty-note">The plan will appear here at the start of the deal.</p>`;
       refs.planSummary.textContent = "";
       return;
     }
     refs.planSummary.textContent = plan.summary || "";
     if (!plan.points?.length) {
-      refs.planList.innerHTML = `<p class="empty-note">Aucune priorité particulière : jouez au plus simple.</p>`;
+      refs.planList.innerHTML = `<p class="empty-note">No particular priority: keep it simple.</p>`;
       return;
     }
     refs.planList.innerHTML = plan.points.map((point) => `
@@ -751,7 +751,7 @@
     if (point.card) {
       const suit = point.card.slice(-1);
       const rank = point.card.slice(0, -1);
-      const label = rank === "T" ? "10" : rank === "J" ? "V" : rank === "Q" ? "D" : rank === "K" ? "R" : rank;
+      const label = rank === "T" ? "10" : rank;
       return `<span class="plan-card ${RED.has(suit) ? "red" : ""}">${esc(label)}${SUIT_SYMBOL[suit] || ""}</span>`;
     }
     return esc(PLAN_ICONS[point.kind] || "•");
@@ -760,14 +760,14 @@
   function renderAnalysis(analysis) {
     if (!analysis && state.game?.analysis) analysis = state.game.analysis;
     if (!analysis) {
-      refs.analysisContent.innerHTML = `<p class="empty-note">Lancez l'analyse pour lire la position.</p>`;
+      refs.analysisContent.innerHTML = `<p class="empty-note">Run the analysis to read the position.</p>`;
       return;
     }
     const chips = [
-      ["Supermove", `${analysis.supermove} cartes`],
-      ["Colonnes vides", String(analysis.empty_columns?.length || 0)],
-      ["Cellules libres", String(analysis.freecells_available || 0)],
-      ["Fondation", `${analysis.foundation_total || 0}/52`],
+      ["Supermove", `${analysis.supermove} cards`],
+      ["Empty columns", String(analysis.empty_columns?.length || 0)],
+      ["Free cells", String(analysis.freecells_available || 0)],
+      ["Foundation", `${analysis.foundation_total || 0}/52`],
     ].map(([label, value]) => `<span class="analysis-chip">${esc(label)} <b>${esc(value)}</b></span>`).join("");
 
     const lows = (analysis.low_cards || []).filter((spot) => spot.location !== "foundation");
@@ -778,10 +778,10 @@
           <div class="analysis-row">
             ${miniCard(spot.card)}
             <span>${esc(spot.label)}</span>
-            <span class="muted">${locationText(spot)} · ${spot.depth > 0 ? `${spot.depth} au-dessus` : "accessible"}</span>
+            <span class="muted">${locationText(spot)} · ${spot.depth > 0 ? `${spot.depth} above` : "accessible"}</span>
           </div>`)
         .join("")
-      : `<div class="analysis-empty">Aucune carte basse en jeu.</div>`;
+      : `<div class="analysis-empty">No low cards in play.</div>`;
 
     const columns = (analysis.columns || []).map((column) => {
       const pct = Math.round((column.length / 7) * 100);
@@ -789,7 +789,7 @@
         <div class="analysis-row">
           <span class="mini-card neutral">${column.column_number}</span>
           <div class="bar"><i style="width:${clamp(pct, 2, 100)}%"></i></div>
-          <span class="muted">${column.length} cartes · séq. ${column.sequence_length}</span>
+          <span class="muted">${column.length} cards · seq. ${column.sequence_length}</span>
         </div>`;
     }).join("");
 
@@ -798,39 +798,39 @@
           <div class="analysis-row">
             ${miniCard(spot.card)}
             <span>${locationText(spot)}</span>
-            <span class="muted">${spot.depth ? `${spot.depth} au-dessus` : "cellule"}</span>
+            <span class="muted">${spot.depth ? `${spot.depth} above` : "cell"}</span>
           </div>`).join("")
-      : `<div class="analysis-empty">Aucun roi enterré.</div>`;
+      : `<div class="analysis-empty">No buried kings.</div>`;
 
     const blockers = (analysis.blocking_cards || []).length
       ? analysis.blocking_cards.map((spot) => `
           <div class="analysis-row">
             ${miniCard(spot.card)}
-            <span>carte haute</span>
+            <span>high card</span>
             <span class="muted">${locationText(spot)}</span>
           </div>`).join("")
-      : `<div class="analysis-empty">Aucune carte haute bloquante détectée.</div>`;
+      : `<div class="analysis-empty">No blocking high card detected.</div>`;
 
     refs.analysisContent.innerHTML = `
       <div class="analysis-chips">${chips}</div>
-      <div class="analysis-group"><h3>Cartes basses</h3><div class="analysis-list">${lowRows}</div></div>
-      <div class="analysis-group"><h3>Colonnes</h3><div class="analysis-list">${columns}</div></div>
-      <div class="analysis-group"><h3>Rois mal placés</h3><div class="analysis-list">${kings}</div></div>
-      <div class="analysis-group"><h3>Cartes bloquantes</h3><div class="analysis-list">${blockers}</div></div>
+      <div class="analysis-group"><h3>Low cards</h3><div class="analysis-list">${lowRows}</div></div>
+      <div class="analysis-group"><h3>Columns</h3><div class="analysis-list">${columns}</div></div>
+      <div class="analysis-group"><h3>Misplaced kings</h3><div class="analysis-list">${kings}</div></div>
+      <div class="analysis-group"><h3>Blocking cards</h3><div class="analysis-list">${blockers}</div></div>
     `;
   }
 
   function locationText(spot) {
-    if (spot.location === "column") return `Colonne ${Number(spot.column) + 1}`;
-    if (spot.location === "freecell") return `Cellule ${Number(spot.index) + 1}`;
-    return "Fondation";
+    if (spot.location === "column") return `Column ${Number(spot.column) + 1}`;
+    if (spot.location === "freecell") return `Cell ${Number(spot.index) + 1}`;
+    return "Foundation";
   }
 
   function renderJournal() {
     const entries = state.game?.journal || [];
-    refs.journalCount.textContent = `${entries.length} coup${entries.length > 1 ? "s" : ""}`;
+    refs.journalCount.textContent = `${entries.length} move${entries.length > 1 ? "s" : ""}`;
     if (!entries.length) {
-      refs.journalList.innerHTML = `<li class="empty-note">Aucun coup joué pour le moment.</li>`;
+      refs.journalList.innerHTML = `<li class="empty-note">No moves played yet.</li>`;
       return;
     }
     refs.journalList.innerHTML = entries.map((entry) => {
@@ -839,7 +839,7 @@
         <li class="journal-item ${entry.is_error ? "error" : ""}">
           <span class="journal-n">${entry.n}</span>
           <div class="journal-move">
-            <strong>${esc(entry.move?.label || "Coup")}</strong>
+            <strong>${esc(entry.move?.label || "Move")}</strong>
             <span>${esc(entry.text || "")}</span>
             <div class="journal-labels">${labels}</div>
           </div>
@@ -854,7 +854,7 @@
   }
 
   function errorTypeLabel(type) {
-    if (!type) return "Erreur";
+    if (!type) return "Error";
     return T(`mistake.${type}.title`, type);
   }
 
@@ -869,26 +869,26 @@
     const stats = summary.stats || {};
     const moments = summary.moments || {};
     const momentRows = [
-      ["Meilleur coup", moments.best],
-      ["Coup le plus coûteux", moments.worst],
-      ["Point de bascule", moments.turning],
+      ["Best move", moments.best],
+      ["Most costly move", moments.worst],
+      ["Turning point", moments.turning],
     ].filter(([, moment]) => moment).map(([label, moment]) => `
       <div class="summary-moment"><b>${esc(label)} :</b> ${esc(moment.text || "")}</div>
     `).join("");
     refs.summaryContent.innerHTML = `
       <div class="summary-hero">
         <div class="summary-badge">${summary.result === "won" ? "✓" : "×"}</div>
-        <div><h3>${esc(summary.result_label || "")}</h3><p>Niveau ${esc(stats.level || "—")} · ${esc(resultWord(summary.result))}</p></div>
+        <div><h3>${esc(summary.result_label || "")}</h3><p>Level ${esc(stats.level || "—")} · ${esc(resultWord(summary.result))}</p></div>
       </div>
       <div class="summary-grid">
-        <div class="summary-stat"><span>Coups</span><strong>${esc(stats.moves ?? "—")}</strong></div>
-        <div class="summary-stat"><span>Temps</span><strong>${esc(stats.time || "—")}</strong></div>
-        <div class="summary-stat"><span>Indices</span><strong>${esc(stats.hints ?? "—")}</strong></div>
-        <div class="summary-stat"><span>Erreurs</span><strong>${esc(stats.errors ?? "—")}</strong></div>
+        <div class="summary-stat"><span>Moves</span><strong>${esc(stats.moves ?? "—")}</strong></div>
+        <div class="summary-stat"><span>Time</span><strong>${esc(stats.time || "—")}</strong></div>
+        <div class="summary-stat"><span>Hints</span><strong>${esc(stats.hints ?? "—")}</strong></div>
+        <div class="summary-stat"><span>Errors</span><strong>${esc(stats.errors ?? "—")}</strong></div>
       </div>
       ${momentRows ? `<div class="summary-moments">${momentRows}</div>` : ""}
       ${summary.advice ? `<div class="summary-advice">${esc(summary.advice)}</div>` : ""}
-      ${summary.suggested_level ? `<p class="empty-note">Niveau suggéré pour la suite : <strong>${esc(summary.suggested_level)}</strong>.</p>` : ""}
+      ${summary.suggested_level ? `<p class="empty-note">Suggested level for next time: <strong>${esc(summary.suggested_level)}</strong>.</p>` : ""}
     `;
   }
 
@@ -920,11 +920,11 @@
   function renderHint() {
     const hint = state.hint;
     if (!hint) {
-      refs.hintOutput.innerHTML = `<p class="empty-note">Un indice ? Le coach vous aide sans jouer à votre place.</p>`;
+      refs.hintOutput.innerHTML = `<p class="empty-note">Need a hint? The coach helps without playing for you.</p>`;
       return;
     }
     if (hint.available === false) {
-      refs.hintOutput.innerHTML = `<strong>${esc(hint.principle || "Indice")}</strong><span>${esc(hint.text || "")}</span>`;
+      refs.hintOutput.innerHTML = `<strong>${esc(hint.principle || "Hint")}</strong><span>${esc(hint.text || "")}</span>`;
       return;
     }
     if (hint.level === "light") {
@@ -939,10 +939,10 @@
       : "";
     let action = "";
     if (hint.level === "full" && hint.move) {
-      action = `<button class="btn btn-tiny" data-action="play-hint" style="margin-top:7px">Jouer ce coup</button>`;
+      action = `<button class="btn btn-tiny" data-action="play-hint" style="margin-top:7px">Play this move</button>`;
     }
     refs.hintOutput.innerHTML = `
-      <strong>${esc(hint.principle || hint.explanation?.title || "Indice")}</strong>
+      <strong>${esc(hint.principle || hint.explanation?.title || "Hint")}</strong>
       <span>${esc(hint.text || "")}</span>
       ${explanationHtml}
       <div class="hint-labels">${labels}${action}</div>
@@ -955,21 +955,21 @@
     const counts = pool.counts || {};
     const target = Math.max(1, pool.target || 50);
     const total = Object.values(counts).reduce((a, b) => a + Number(b || 0), 0);
-    refs.poolTotal.textContent = `${total} donne${total > 1 ? "s" : ""} · objectif ${target}/niv.`;
+    refs.poolTotal.textContent = `${total} deal${total > 1 ? "s" : ""} · target ${target}/level`;
     refs.poolBars.innerHTML = LEVELS.map((level) => {
       const count = Number(counts[String(level)] || 0);
       const height = clamp((count / target) * 100, count ? 8 : 2, 100);
-      return `<div class="pool-bar" title="Niveau ${level} : ${count} donne(s)"><i style="height:${height}%"></i><span>${level}</span></div>`;
+      return `<div class="pool-bar" title="Level ${level}: ${count} deal(s)"><i style="height:${height}%"></i><span>${level}</span></div>`;
     }).join("");
   }
 
   // ==================================================================
-  // Vérification / alertes
+  // Checks / alerts
   // ==================================================================
   function renderCheck(check) {
     if (!check) {
       setCheckMetric("—", "");
-      setCoachCheck("", "Position non encore vérifiée.");
+      setCoachCheck("", "Position not checked yet.");
       return;
     }
     const status = check.status;
@@ -980,34 +980,34 @@
             : null
     );
     if (status === "pending") {
-      setCheckMetric("Analyse…", "warn");
-      setCoachCheck("warn", "Analyse de la position en cours…");
+      setCheckMetric("Analyzing…", "warn");
+      setCoachCheck("warn", "Analyzing the position…");
       hideCheckBannerIfNotDanger();
     } else if (verdict === "solvable") {
-      setCheckMetric("Gagnable", "ok");
-      setCoachCheck("ok", "Position vérifiée : encore gagnable.");
+      setCheckMetric("Winnable", "ok");
+      setCoachCheck("ok", "Position verified: still winnable.");
       hideCheckBanner();
     } else if (verdict === "unsolvable_proven") {
-      setCheckMetric("Insoluble", "danger");
-      setCoachCheck("danger", "Point de non-retour : la position est prouvée insoluble.");
+      setCheckMetric("Unsolvable", "danger");
+      setCoachCheck("danger", "Point of no return: the position is proven unsolvable.");
       showCheckBanner(check);
     } else if (verdict === "unknown_timeout") {
-      // Analyse incertaine : information discrète, jamais un bandeau bloquant.
-      setCheckMetric("Incertain", "warn");
-      setCoachCheck("warn", "Analyse incertaine : le solveur n'a pas conclu dans le délai.");
+      // Uncertain analysis: discreet information, never a blocking banner.
+      setCheckMetric("Uncertain", "warn");
+      setCoachCheck("warn", "Uncertain analysis: the solver did not conclude in time.");
       hideCheckBanner();
     } else if (status === "skipped") {
-      setCheckMetric("Sans filet", "");
-      setCoachCheck("", "Mode sans filet : analyse seulement en fin de partie.");
+      setCheckMetric("No net", "");
+      setCoachCheck("", "No-net mode: analysis only at the end of the game.");
       hideCheckBanner();
     } else if (status === "finished") {
       const won = state.game?.finished === "won";
-      setCheckMetric(won ? "Gagnée" : "Terminée", won ? "ok" : "");
-      setCoachCheck(won ? "ok" : "", won ? "Partie gagnée." : "Partie terminée.");
+      setCheckMetric(won ? "Won" : "Finished", won ? "ok" : "");
+      setCoachCheck(won ? "ok" : "", won ? "Game won." : "Game finished.");
       hideCheckBanner();
     } else {
       setCheckMetric("—", "");
-      setCoachCheck("", "Position non encore vérifiée.");
+      setCoachCheck("", "Position not checked yet.");
       hideCheckBannerIfNotDanger();
     }
   }
@@ -1033,7 +1033,7 @@
     refs.checkBanner.hidden = false;
     refs.checkBanner.classList.add("danger");
     refs.checkBannerIcon.textContent = "×";
-    refs.checkBannerTitle.textContent = alert.title || "Point de non-retour";
+    refs.checkBannerTitle.textContent = alert.title || "Point of no return";
     refs.checkBannerText.textContent = alert.text || check.message || "";
     refs.btnLastSafe.hidden = !check.last_safe_available;
   }
@@ -1059,7 +1059,7 @@
         if (check.status === "pending" && Date.now() < deadline) {
           setTimeout(tick, 420);
         }
-      } catch (_) { /* silencieux : l'analyse est un bonus */ }
+      } catch (_) { /* silent: analysis is a bonus */ }
     };
     setTimeout(tick, 550);
   }
@@ -1078,12 +1078,12 @@
   }
 
   // ==================================================================
-  // Indices / solution
+  // Hints / solution
   // ==================================================================
   async function requestHint(level) {
     if (!state.game || state.game.finished || state.busy || state.demo.active) return;
     const effectiveLevel = level || state.prefs.hintLevel || "medium";
-    refs.hintOutput.innerHTML = `<p class="empty-note">Recherche d'un indice…</p>`;
+    refs.hintOutput.innerHTML = `<p class="empty-note">Looking for a hint…</p>`;
     try {
       const hint = await api("/api/hint", {
         method: "POST",
@@ -1106,8 +1106,8 @@
       renderBoard();
       if (hint.alert) showAlerts([hint.alert]);
     } catch (error) {
-      refs.hintOutput.innerHTML = `<p class="empty-note">${esc(error.message || "Indice indisponible.")}</p>`;
-      toast("Indice indisponible", error.message, "warning", 3500);
+      refs.hintOutput.innerHTML = `<p class="empty-note">${esc(error.message || "Hint unavailable.")}</p>`;
+      toast("Hint unavailable", error.message, "warning", 3500);
     }
   }
 
@@ -1122,7 +1122,7 @@
         && candidate.count === move.count
     );
     if (legal) sendMove(legal);
-    else toast("Indice périmé", "La position a changé : redemandez un indice.", "info", 3000);
+    else toast("Stale hint", "The position changed: ask for another hint.", "info", 3000);
   }
 
   async function startDemo() {
@@ -1130,12 +1130,12 @@
     state.selected = null;
     state.hint = null;
     state.hintTarget = null;
-    showLoading("Préparation de la démonstration…");
+    showLoading("Preparing the walkthrough…");
     try {
       const solution = await api(`/api/solution?game_id=${encodeURIComponent(state.game.game_id)}`);
       hideLoading();
       if (!solution.available || !solution.steps?.length) {
-        toast("Solution indisponible", solution.text || "Aucune solution trouvée dans le délai.", "warning", 4500);
+        toast("Solution unavailable", solution.text || "No solution found within the time limit.", "warning", 4500);
         return;
       }
       state.demo = {
@@ -1151,7 +1151,7 @@
       renderDemoStep();
     } catch (error) {
       hideLoading();
-      toast("Démonstration impossible", error.message, "warning", 4000);
+      toast("Walkthrough unavailable", error.message, "warning", 4000);
     }
   }
 
@@ -1160,7 +1160,7 @@
     const step = state.demo.steps[state.demo.index];
     if (!step) return;
     state.demo.state = step.state_after || null;
-    refs.demoStep.textContent = `Coup ${state.demo.index + 1} / ${state.demo.steps.length}`;
+    refs.demoStep.textContent = `Move ${state.demo.index + 1} / ${state.demo.steps.length}`;
     refs.demoText.textContent = step.text || "";
     renderBoard();
     renderLastMove({
@@ -1220,14 +1220,14 @@
   }
 
   // ==================================================================
-  // Actions de jeu
+  // Game actions
   // ==================================================================
   async function undo() {
     if (!state.game || state.busy) return;
     try {
       const data = await api("/api/undo", { method: "POST", body: { game_id: state.game.game_id } });
       applyGame(data);
-    } catch (error) { toast("Annulation impossible", error.message, "warning", 3200); }
+    } catch (error) { toast("Cannot undo", error.message, "warning", 3200); }
   }
 
   async function redo() {
@@ -1235,7 +1235,7 @@
     try {
       const data = await api("/api/redo", { method: "POST", body: { game_id: state.game.game_id } });
       applyGame(data);
-    } catch (error) { toast("Rétablissement impossible", error.message, "warning", 3200); }
+    } catch (error) { toast("Cannot redo", error.message, "warning", 3200); }
   }
 
   async function restart() {
@@ -1244,8 +1244,8 @@
       stopDemo();
       const data = await api("/api/restart", { method: "POST", body: { game_id: state.game.game_id } });
       applyGame(data);
-      toast("Donne recommencée", "Le compteur et le chronomètre repartent de zéro.", "info", 2600);
-    } catch (error) { toast("Recommencer impossible", error.message, "warning", 3200); }
+      toast("Deal restarted", "The move counter and timer start from zero.", "info", 2600);
+    } catch (error) { toast("Cannot restart", error.message, "warning", 3200); }
   }
 
   async function lastSafe() {
@@ -1254,8 +1254,8 @@
       const data = await api("/api/last-safe", { method: "POST", body: { game_id: state.game.game_id } });
       applyGame(data);
       hideCheckBanner();
-      toast("Retour au dernier coup sûr", "Vous pouvez repartir sur une position gagnable.", "ok", 3500);
-    } catch (error) { toast("Retour impossible", error.message, "warning", 3500); }
+      toast("Back to the last safe move", "You can continue from a winnable position.", "ok", 3500);
+    } catch (error) { toast("Cannot go back", error.message, "warning", 3500); }
   }
 
   async function abandon() {
@@ -1263,8 +1263,8 @@
     try {
       const data = await api("/api/abandon", { method: "POST", body: { game_id: state.game.game_id } });
       applyGame(data);
-      toast("Partie abandonnée", "Retrouvez le bilan dans le panneau.", "info", 3000);
-    } catch (error) { toast("Abandon impossible", error.message, "warning", 3200); }
+      toast("Game abandoned", "The summary is available in the panel.", "info", 3000);
+    } catch (error) { toast("Cannot abandon", error.message, "warning", 3200); }
   }
 
   async function refreshAnalysis() {
@@ -1277,8 +1277,8 @@
       renderPlan(state.game.plan);
       renderAnalysis(state.game.analysis);
       renderBoard();
-      toast("Analyse actualisée", "", "ok", 1800);
-    } catch (error) { toast("Analyse impossible", error.message, "warning", 3000); }
+      toast("Analysis refreshed", "", "ok", 1800);
+    } catch (error) { toast("Analysis failed", error.message, "warning", 3000); }
   }
 
   function updateControls() {
@@ -1323,7 +1323,7 @@
   }
 
   // ==================================================================
-  // Modales
+  // Modals
   // ==================================================================
   function openModal({ title, subtitle = "", body = "", footer = "", wide = false, narrow = false, onMount = null }) {
     closeModal();
@@ -1334,7 +1334,7 @@
     modal.innerHTML = `
       <div class="modal-head">
         <div><h2>${esc(title)}</h2>${subtitle ? `<p>${esc(subtitle)}</p>` : ""}</div>
-        <button class="modal-close" aria-label="Fermer">✕</button>
+        <button class="modal-close" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">${body}</div>
       ${footer ? `<div class="modal-foot">${footer}</div>` : ""}
@@ -1363,19 +1363,19 @@
     const poolCounts = state.pool?.counts || {};
     const body = `
       <div class="modal-tabs">
-        <button class="modal-tab active" data-modal-tab="level">Par niveau</button>
-        <button class="modal-tab" data-modal-tab="ms">N° Microsoft</button>
-        <button class="modal-tab" data-modal-tab="random">Aléatoire</button>
-        <button class="modal-tab" data-modal-tab="import">Importer</button>
+        <button class="modal-tab active" data-modal-tab="level">By level</button>
+        <button class="modal-tab" data-modal-tab="ms">Microsoft no.</button>
+        <button class="modal-tab" data-modal-tab="random">Random</button>
+        <button class="modal-tab" data-modal-tab="import">Import</button>
       </div>
       <div class="modal-pane active" data-pane="level">
-        <p class="modal-note">Chaque donne est vérifiée par le solveur avant d'être proposée. Le réservoir se remplit en arrière-plan.</p>
+        <p class="modal-note">Every deal is verified by the solver before being offered. The pool fills up in the background.</p>
         <div class="level-grid">
           ${LEVELS.map((level) => `
             <div class="level-card ${level === state.newDealLevel ? "selected" : ""}" data-level="${level}">
               <strong>${level}</strong>
               <span>${esc(T(`level.${level}`, LEVEL_NAMES[level]))}</span>
-              <em>${Number(poolCounts[String(level)] || 0)} dispo.</em>
+              <em>${Number(poolCounts[String(level)] || 0)} available</em>
               <div class="pool-mini"><i style="width:${clamp(Number(poolCounts[String(level)] || 0) / 50 * 100, 0, 100)}%"></i></div>
             </div>`).join("")}
         </div>
@@ -1386,58 +1386,58 @@
       <div class="modal-pane" data-pane="ms">
         <div class="form-grid">
           <div class="field">
-            <label for="ms-number">Numéro de donne Microsoft (1 à 1 000 000)</label>
+            <label for="ms-number">Microsoft deal number (1 to 1,000,000)</label>
             <input id="ms-number" type="number" min="1" max="1000000" value="2" inputmode="numeric">
           </div>
-          <p class="modal-note">La donne est vérifiée par le solveur. La donne n° 11982, insoluble, est refusée.</p>
+          <p class="modal-note">The deal is verified by the solver. Deal #11982, which is unsolvable, is refused.</p>
         </div>
       </div>
       <div class="modal-pane" data-pane="random">
         <div class="form-grid">
           <div class="field">
-            <label for="random-seed">Graine (optionnelle)</label>
-            <input id="random-seed" type="text" inputmode="numeric" placeholder="Laisser vide pour tirer une graine 64 bits">
+            <label for="random-seed">Seed (optional)</label>
+            <input id="random-seed" type="text" inputmode="numeric" placeholder="Leave empty to draw a 64-bit seed">
           </div>
-          <p class="modal-note">La graine est affichée et permet de rejouer exactement la même donne.</p>
+          <p class="modal-note">The seed is displayed and lets you replay exactly the same deal.</p>
         </div>
       </div>
       <div class="modal-pane" data-pane="import">
         <div class="form-grid">
           <div class="field">
-            <label for="import-position">Position à importer</label>
-            <textarea id="import-position" placeholder='Collez un state_text JSON ou un position_code…' aria-describedby="import-help"></textarea>
+            <label for="import-position">Position to import</label>
+            <textarea id="import-position" placeholder='Paste a JSON state_text or a position_code…' aria-describedby="import-help"></textarea>
           </div>
-          <p class="modal-note" id="import-help">La position doit contenir les 52 cartes (plateau + fondations). Sa solvabilité est vérifiée par le solveur avant le lancement. Si le solveur ne conclut pas dans le délai, vous pourrez choisir « Jouer quand même (solvabilité incertaine) » ; une position prouvée insoluble reste refusée. Utilisez « Copier la position » dans l'onglet Analyse pour récupérer la position courante.</p>
+          <p class="modal-note" id="import-help">The position must contain all 52 cards (board + foundations). Its solvability is checked by the solver before starting. If the solver does not conclude within the time limit, you can choose "Play anyway (uncertain solvability)"; a position proven unsolvable is still refused. Use "Copy position" in the Analysis tab to retrieve the current position.</p>
         </div>
       </div>
       <div class="form-grid">
         <div class="form-row">
           <div class="field">
-            <label for="opt-cells">Cellules libres</label>
+            <label for="opt-cells">Free cells</label>
             <select id="opt-cells">
               <option value="4">4 — standard</option>
-              <option value="3">3 — confirmé</option>
-              <option value="2">2 — difficile</option>
+              <option value="3">3 — skilled</option>
+              <option value="2">2 — hard</option>
               <option value="1">1 — expert</option>
-              <option value="0">0 — défi</option>
+              <option value="0">0 — challenge</option>
             </select>
           </div>
           <div class="field">
-            <label>Difficulté</label>
-            <p class="modal-note" style="margin:2px 0 0">La donne choisie doit être soluble avec ce nombre de cellules.</p>
+            <label>Difficulty</label>
+            <p class="modal-note" style="margin:2px 0 0">The chosen deal must be solvable with this number of cells.</p>
           </div>
         </div>
-        <label class="check-row"><input type="checkbox" id="opt-autoplay" ${state.prefs.autoPlay ? "checked" : ""}> <span>Auto-play sécuritaire</span></label>
-        <label class="check-row"><input type="checkbox" id="opt-nonet" ${state.prefs.noNet ? "checked" : ""}> <span>Mode sans filet (aucune alerte en cours de partie)</span></label>
+        <label class="check-row"><input type="checkbox" id="opt-autoplay" ${state.prefs.autoPlay ? "checked" : ""}> <span>Safe auto-play</span></label>
+        <label class="check-row"><input type="checkbox" id="opt-nonet" ${state.prefs.noNet ? "checked" : ""}> <span>No-net mode (no alerts during the game)</span></label>
       </div>
     `;
     const footer = `
-      <button class="btn" data-modal-cancel>Annuler</button>
-      <button class="btn btn-primary" id="new-deal-start">Jouer cette donne</button>
+      <button class="btn" data-modal-cancel>Cancel</button>
+      <button class="btn btn-primary" id="new-deal-start">Play this deal</button>
     `;
     const modal = openModal({
-      title: "Nouvelle donne",
-      subtitle: "Choisissez une difficulté, une donne Microsoft ou une graine.",
+      title: "New deal",
+      subtitle: "Choose a difficulty, a Microsoft deal or a seed.",
       body,
       footer,
       wide: true,
@@ -1451,7 +1451,7 @@
             pane.classList.toggle("active", pane.dataset.pane === tab);
           });
           const startButton = root.querySelector("#new-deal-start");
-          if (startButton) startButton.textContent = tab === "import" ? "Vérifier et jouer" : "Jouer cette donne";
+          if (startButton) startButton.textContent = tab === "import" ? "Verify and play" : "Play this deal";
         };
         root.querySelectorAll("[data-modal-tab]").forEach((button) => {
           button.addEventListener("click", () => activateTab(button.dataset.modalTab));
@@ -1479,7 +1479,7 @@
           if (state.newDealTab === "import") {
             const text = root.querySelector("#import-position").value.trim();
             if (!text) {
-              toast("Position manquante", "Collez un state_text ou un position_code.", "warning", 3200);
+              toast("Missing position", "Paste a state_text or a position_code.", "warning", 3200);
               return;
             }
             startImportedGame(text, { autoPlay, noNet });
@@ -1490,7 +1490,7 @@
           } else if (state.newDealTab === "ms") {
             const number = Number(root.querySelector("#ms-number").value);
             if (!Number.isInteger(number) || number < 1 || number > 1000000) {
-              toast("Numéro invalide", "Choisissez un numéro entre 1 et 1 000 000.", "warning", 3200);
+              toast("Invalid number", "Choose a number between 1 and 1,000,000.", "warning", 3200);
               return;
             }
             startNewDeal({ source: "ms", number, cells: state.newDealCells });
@@ -1512,7 +1512,7 @@
       pane.classList.toggle("active", pane.dataset.pane === tab);
     });
     const startButton = modal.querySelector("#new-deal-start");
-    if (startButton) startButton.textContent = tab === "import" ? "Vérifier et jouer" : "Jouer cette donne";
+    if (startButton) startButton.textContent = tab === "import" ? "Verify and play" : "Play this deal";
   }
 
   async function startImportedGame(stateText, options = {}) {
@@ -1522,7 +1522,7 @@
     stopCheckPolling();
     hideCheckBanner();
     setBusy(false);
-    showLoading("Vérification de la position importée…");
+    showLoading("Checking the imported position…");
     try {
       const data = await api("/api/game/import", {
         method: "POST",
@@ -1544,30 +1544,30 @@
       try { localStorage.removeItem("fc_last_deal"); } catch (_) {}
       const uncertain = Boolean(data.deal?.uncertain_import);
       toast(
-        uncertain ? "Position importée, solvabilité incertaine" : "Position importée",
-        uncertain ? "Vous jouez sans verdict ; l'alerte point de non-retour restera désactivée tant que la position est incertaine." : (data.deal?.label || "Partie lancée après vérification."),
+        uncertain ? "Imported position, uncertain solvability" : "Imported position",
+        uncertain ? "You are playing without a verdict; the point-of-no-return alert stays disabled while the position is uncertain." : (data.deal?.label || "Game started after verification."),
         uncertain ? "warning" : "ok",
         5200,
       );
       return true;
     } catch (error) {
       hideLoading();
-      toast("Import impossible", error.message || T("error.invalid_state"), "danger", 8000);
+      toast("Import failed", error.message || T("error.invalid_state"), "danger", 8000);
       return false;
     }
   }
 
   function openUncertainImportDialog(stateText, options, data) {
     const modal = openModal({
-      title: "Solvabilité incertaine",
-      subtitle: "Le solveur n'a pas conclu dans le délai.",
+      title: "Uncertain solvability",
+      subtitle: "The solver did not conclude within the time limit.",
       body: `
-        <p>${esc(data.message || "La solvabilité de cette position n'a pas pu être prouvée.")}</p>
-        <p class="modal-note">Vous pouvez jouer quand même. Tant que la position reste dans ce statut, le coach n'affichera pas l'alerte « point de non-retour ». Une position prouvée insoluble reste refusée.</p>
+        <p>${esc(data.message || "The solvability of this position could not be proven.")}</p>
+        <p class="modal-note">You can play anyway. While the position remains in this status, the coach will not show the "point of no return" alert. A position proven unsolvable is still refused.</p>
       `,
       footer: `
-        <button class="btn" data-modal-cancel>Annuler</button>
-        <button class="btn btn-primary" id="import-anyway">Jouer quand même (solvabilité incertaine)</button>
+        <button class="btn" data-modal-cancel>Cancel</button>
+        <button class="btn btn-primary" id="import-anyway">Play anyway (uncertain solvability)</button>
       `,
       narrow: true,
     });
@@ -1588,13 +1588,13 @@
       const text = data.state_text;
       try {
         await navigator.clipboard.writeText(text);
-        toast("Position copiée", "Collez-la dans l'onglet Importer pour la partager.", "ok", 3600);
+        toast("Position copied", "Paste it in the Import tab to share it.", "ok", 3600);
       } catch (_) {
         const modal = openModal({
-          title: "Position de la partie",
-          subtitle: "Copiez ce texte pour la partager ou la réimporter.",
+          title: "Game position",
+          subtitle: "Copy this text to share or re-import it.",
           body: `<div class="field"><textarea id="copy-position-text" style="min-height:220px">${esc(text)}</textarea></div>`,
-          footer: `<button class="btn" data-modal-cancel>Fermer</button>`,
+          footer: `<button class="btn" data-modal-cancel>Close</button>`,
           wide: true,
         });
         modal.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
@@ -1603,16 +1603,16 @@
         area.select();
       }
     } catch (error) {
-      toast("Copie impossible", error.message, "warning", 3500);
+      toast("Copy failed", error.message, "warning", 3500);
     }
   }
 
   async function openStats() {
     const modal = openModal({
-      title: "Tableau de bord",
-      subtitle: "Vos parties, vos progrès, les erreurs à retravailler.",
-      body: `<div class="empty-state"><strong>Chargement</strong>Récupération des statistiques…</div>`,
-      footer: `<button class="btn" data-modal-cancel>Fermer</button>`,
+      title: "Dashboard",
+      subtitle: "Your games, your progress, the mistakes to work on.",
+      body: `<div class="empty-state"><strong>Loading</strong>Fetching statistics…</div>`,
+      footer: `<button class="btn" data-modal-cancel>Close</button>`,
       wide: true,
     });
     modal.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
@@ -1623,48 +1623,48 @@
       const errors = stats.common_errors || [];
       const body = modal.querySelector(".modal-body");
       if (!stats.games) {
-        body.innerHTML = `<div class="empty-state"><strong>Aucune partie pour le moment.</strong>Jouez une donne pour remplir votre tableau de bord.</div>`;
+        body.innerHTML = `<div class="empty-state"><strong>No games yet.</strong>Play a deal to fill your dashboard.</div>`;
         return;
       }
       body.innerHTML = `
         <div class="stats-grid">
-          <div class="stat-card"><span>Parties</span><strong>${stats.games}</strong><small>${stats.wins} victoires</small></div>
-          <div class="stat-card"><span>Réussite</span><strong>${Math.round((stats.win_rate || 0) * 100)} %</strong><small>sur ${stats.games} parties</small></div>
-          <div class="stat-card"><span>Temps moyen</span><strong>${esc(formatTime(stats.avg_time || 0))}</strong><small>parties gagnées</small></div>
-          <div class="stat-card"><span>Niveau suggéré</span><strong>${stats.suggested_level}</strong><small>${esc(T(`level.${stats.suggested_level}`, ""))}</small></div>
+          <div class="stat-card"><span>Games</span><strong>${stats.games}</strong><small>${stats.wins} ${stats.wins === 1 ? "win" : "wins"}</small></div>
+          <div class="stat-card"><span>Win rate</span><strong>${Math.round((stats.win_rate || 0) * 100)} %</strong><small>over ${stats.games} ${stats.games === 1 ? "game" : "games"}</small></div>
+          <div class="stat-card"><span>Average time</span><strong>${esc(formatTime(stats.avg_time || 0))}</strong><small>won games</small></div>
+          <div class="stat-card"><span>Suggested level</span><strong>${stats.suggested_level}</strong><small>${esc(T(`level.${stats.suggested_level}`, ""))}</small></div>
         </div>
         <div class="stats-section">
-          <h3>Par niveau</h3>
+          <h3>By level</h3>
           <div class="level-stats">
             ${byLevel.length ? byLevel.map((row) => `
               <div class="level-stat">
-                <span>Niv. ${row.level} · ${esc(T(`level.${row.level}`, ""))}</span>
+                <span>Lv. ${row.level} · ${esc(T(`level.${row.level}`, ""))}</span>
                 <div class="bar"><i style="width:${Math.round((row.win_rate || 0) * 100)}%"></i></div>
                 <span class="pct">${Math.round((row.win_rate || 0) * 100)} %</span>
-              </div>`).join("") : `<div class="empty-state">Pas encore de partie classée.</div>`}
+              </div>`).join("") : `<div class="empty-state">No rated games yet.</div>`}
           </div>
         </div>
         <div class="stats-section">
-          <h3>Erreurs les plus fréquentes</h3>
+          <h3>Most common errors</h3>
           <div class="error-list">
             ${errors.length ? errors.map((row) => `
               <div class="error-row"><span>${esc(errorTypeLabel(row.type))}</span><b>${row.count}</b></div>
-            `).join("") : `<div class="empty-state">Aucune erreur enregistrée.</div>`}
+            `).join("") : `<div class="empty-state">No errors recorded.</div>`}
           </div>
         </div>
         <div class="stats-section">
-          <h3>Dernières parties</h3>
+          <h3>Recent games</h3>
           <div class="error-list">
             ${(stats.recent || []).slice(0, 8).map((game) => `
               <div class="error-row">
-                <span>${esc(game.result === "won" ? "Victoire" : game.result === "lost" ? "Perdue" : "Abandonnée")} · Niv. ${esc(game.level)}</span>
-                <span>${esc(formatTime(game.time_seconds || 0))} · ${game.hints || 0} indice(s)</span>
+                <span>${esc(game.result === "won" ? "Win" : game.result === "lost" ? "Loss" : "Abandoned")} · Lv. ${esc(game.level)}</span>
+                <span>${esc(formatTime(game.time_seconds || 0))} · ${game.hints || 0} ${(game.hints || 0) === 1 ? "hint" : "hints"}</span>
               </div>`).join("")}
           </div>
         </div>
       `;
     } catch (error) {
-      modal.querySelector(".modal-body").innerHTML = `<div class="empty-state"><strong>Statistiques indisponibles</strong>${esc(error.message)}</div>`;
+      modal.querySelector(".modal-body").innerHTML = `<div class="empty-state"><strong>Statistics unavailable</strong>${esc(error.message)}</div>`;
     }
   }
 
@@ -1672,7 +1672,7 @@
     try {
       const data = await api("/api/lessons");
       if (Array.isArray(data.lessons)) state.lessons = data.lessons;
-    } catch (_) { /* la liste embarquée reste disponible */ }
+    } catch (_) { /* the embedded list remains available */ }
     renderLessonsModal();
   }
 
@@ -1682,7 +1682,7 @@
       <div class="lessons-list">
         ${lessons.map((lesson, index) => {
           const status = lesson.status || (lesson.unlocked ? "available" : "locked");
-          const statusLabel = status === "completed" ? "Terminée" : status === "available" ? "Disponible" : "Verrouillée";
+          const statusLabel = status === "completed" ? "Completed" : status === "available" ? "Available" : "Locked";
           return `
             <div class="lesson-row ${status}" data-lesson="${esc(lesson.id)}">
               <span class="lesson-index">${lesson.order || index + 1}</span>
@@ -1691,13 +1691,13 @@
             </div>`;
         }).join("")}
       </div>
-      <p class="modal-note">Les leçons se débloquent dans l'ordre. Chaque quiz réussi ouvre la suivante.</p>
+      <p class="modal-note">Lessons unlock in order. Each passed quiz opens the next one.</p>
     `;
     const modal = openModal({
-      title: "Parcours d'apprentissage",
-      subtitle: "Neuf étapes, des règles aux variantes expertes.",
+      title: "Learning path",
+      subtitle: "Nine steps, from the rules to expert variants.",
       body,
-      footer: `<button class="btn" data-modal-cancel>Fermer</button>`,
+      footer: `<button class="btn" data-modal-cancel>Close</button>`,
       wide: true,
       onMount: (root) => {
         root.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
@@ -1728,27 +1728,27 @@
         <div class="quiz-feedback" data-feedback="${qIndex}"></div>
       </div>`).join("");
     const app = lesson.application || {};
-    const appLabel = (app.ms ? `Donne Microsoft n° ${app.ms}` : `Donne de niveau ${app.level || 1}`)
-      + (app.cells != null && Number(app.cells) !== 4 ? ` · ${app.cells} cellules` : "");
+    const appLabel = (app.ms ? `Microsoft deal #${app.ms}` : `Level ${app.level || 1} deal`)
+      + (app.cells != null && Number(app.cells) !== 4 ? ` · ${app.cells} cells` : "");
     const body = `
       <div class="lesson-content">
         ${(lesson.content || []).map((paragraph) => `<p>${esc(paragraph)}</p>`).join("")}
         ${positionHtml}
-        <h3>Vérifiez votre compréhension</h3>
+        <h3>Check your understanding</h3>
         <div class="quiz" id="lesson-quiz">${quizHtml}</div>
         <div class="lesson-application">
-          <div><p><strong>${esc(appLabel)}</strong>${esc(app.note || "Mettez la leçon en pratique sur une donne complète.")}</p></div>
-          <button class="btn btn-primary" data-application="1">Jouer</button>
+          <div><p><strong>${esc(appLabel)}</strong>${esc(app.note || "Practice the lesson on a complete deal.")}</p></div>
+          <button class="btn btn-primary" data-application="1">Play</button>
         </div>
         <div id="lesson-result"></div>
       </div>
     `;
     const footer = `
-      <button class="btn" data-modal-cancel>Retour</button>
-      <button class="btn btn-primary" id="lesson-submit">Valider mes réponses</button>
+      <button class="btn" data-modal-cancel>Back</button>
+      <button class="btn btn-primary" id="lesson-submit">Submit my answers</button>
     `;
     const modal = openModal({
-      title: lesson.title || "Leçon",
+      title: lesson.title || "Lesson",
       subtitle: lesson.summary || "",
       body,
       footer,
@@ -1773,7 +1773,7 @@
             answers.push(checked ? Number(checked.value) : -1);
           });
           if (missing) {
-            toast("Réponses incomplètes", "Répondez à toutes les questions avant de valider.", "warning", 3200);
+            toast("Incomplete answers", "Answer every question before submitting.", "warning", 3200);
             return;
           }
           try {
@@ -1786,17 +1786,17 @@
               const block = root.querySelector(`[data-feedback="${feedback.question}"]`);
               if (!block) return;
               block.className = `quiz-feedback ${feedback.correct ? "ok" : "bad"}`;
-              block.textContent = `${feedback.correct ? "Bonne réponse." : "Réponse incorrecte."} ${feedback.explanation || ""}`;
+              block.textContent = `${feedback.correct ? "Correct answer." : "Incorrect answer."} ${feedback.explanation || ""}`;
             });
             const resultZone = root.querySelector("#lesson-result");
             if (result.passed) {
-              resultZone.innerHTML = `<div class="lesson-application"><p><strong>Leçon terminée.</strong>La suivante est débloquée.</p></div>`;
-              toast("Leçon réussie", "La leçon suivante est disponible.", "ok", 4200);
+              resultZone.innerHTML = `<div class="lesson-application"><p><strong>Lesson completed.</strong>The next one is unlocked.</p></div>`;
+              toast("Lesson passed", "The next lesson is available.", "ok", 4200);
             } else {
-              resultZone.innerHTML = `<p class="modal-note">Encore un effort : relisez les explications puis réessayez.</p>`;
+              resultZone.innerHTML = `<p class="modal-note">Almost there: reread the explanations and try again.</p>`;
             }
           } catch (error) {
-            toast("Validation impossible", error.message, "warning", 3500);
+            toast("Submission failed", error.message, "warning", 3500);
           }
         });
       },
@@ -1834,44 +1834,44 @@
     const body = `
       <div class="settings-list">
         <div class="setting-row">
-          <div><label for="pref-theme">Thème</label><small>Clair ou sombre.</small></div>
+          <div><label for="pref-theme">Theme</label><small>Light or dark.</small></div>
           <select id="pref-theme">
-            <option value="light" ${state.prefs.theme !== "dark" ? "selected" : ""}>Clair</option>
-            <option value="dark" ${state.prefs.theme === "dark" ? "selected" : ""}>Sombre</option>
+            <option value="light" ${state.prefs.theme !== "dark" ? "selected" : ""}>Light</option>
+            <option value="dark" ${state.prefs.theme === "dark" ? "selected" : ""}>Dark</option>
           </select>
         </div>
         <div class="setting-row">
-          <div><label for="pref-anim">Animations</label><small>Désactivez-les si vous préférez un rendu instantané.</small></div>
+          <div><label for="pref-anim">Animations</label><small>Turn them off if you prefer instant rendering.</small></div>
           <label class="switch"><input type="checkbox" id="pref-anim" ${state.prefs.animations ? "checked" : ""}><span></span></label>
         </div>
         <div class="setting-row">
-          <div><label for="pref-speed">Vitesse de démonstration</label><small id="speed-label">${state.prefs.speed}×</small></div>
+          <div><label for="pref-speed">Walkthrough speed</label><small id="speed-label">${state.prefs.speed}×</small></div>
           <input type="range" id="pref-speed" min="0.5" max="2.5" step="0.25" value="${state.prefs.speed}">
         </div>
         <div class="setting-row">
-          <div><label for="pref-autoplay">Auto-play sécuritaire</label><small>Les As, 2 et montées sûres partent automatiquement.</small></div>
+          <div><label for="pref-autoplay">Safe auto-play</label><small>Aces, 2s and safe foundation moves happen automatically.</small></div>
           <label class="switch"><input type="checkbox" id="pref-autoplay" ${state.prefs.autoPlay ? "checked" : ""}><span></span></label>
         </div>
         <div class="setting-row">
-          <div><label for="pref-nonet">Mode sans filet par défaut</label><small>Aucune alerte pendant la partie ; bilan à la fin.</small></div>
+          <div><label for="pref-nonet">No-net mode by default</label><small>No alerts during the game; summary at the end.</small></div>
           <label class="switch"><input type="checkbox" id="pref-nonet" ${state.prefs.noNet ? "checked" : ""}><span></span></label>
         </div>
         <div class="setting-row">
-          <div><label for="pref-hint">Indice par défaut</label><small>Le bouton « Indice » du plateau.</small></div>
+          <div><label for="pref-hint">Default hint</label><small>The board's "Hint" button.</small></div>
           <select id="pref-hint">
-            <option value="light" ${state.prefs.hintLevel === "light" ? "selected" : ""}>Léger</option>
-            <option value="medium" ${state.prefs.hintLevel === "medium" ? "selected" : ""}>Moyen</option>
-            <option value="full" ${state.prefs.hintLevel === "full" ? "selected" : ""}>Complet</option>
+            <option value="light" ${state.prefs.hintLevel === "light" ? "selected" : ""}>Light</option>
+            <option value="medium" ${state.prefs.hintLevel === "medium" ? "selected" : ""}>Medium</option>
+            <option value="full" ${state.prefs.hintLevel === "full" ? "selected" : ""}>Full</option>
           </select>
         </div>
       </div>
-      <p class="modal-note">Les préférences sont enregistrées sur cet appareil. Les thèmes et animations sont appliqués immédiatement.</p>
+      <p class="modal-note">Preferences are saved on this device. Themes and animations are applied immediately.</p>
     `;
     const modal = openModal({
-      title: "Réglages",
-      subtitle: "Adaptez le coach à votre façon de jouer.",
+      title: "Settings",
+      subtitle: "Adapt the coach to the way you play.",
       body,
-      footer: `<button class="btn" data-modal-cancel>Annuler</button><button class="btn btn-primary" id="save-settings">Enregistrer</button>`,
+      footer: `<button class="btn" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="save-settings">Save</button>`,
       narrow: true,
       onMount: (root) => {
         root.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
@@ -1889,7 +1889,7 @@
           applyPrefs();
           syncPrefs();
           closeModal();
-          toast("Réglages enregistrés", "", "ok", 2000);
+          toast("Settings saved", "", "ok", 2000);
         });
       },
     });
@@ -1909,11 +1909,11 @@
           hint_level: state.prefs.hintLevel,
         },
       });
-    } catch (_) { /* les préférences locales restent valables */ }
+    } catch (_) { /* local preferences remain valid */ }
   }
 
   // ==================================================================
-  // Événements
+  // Events
   // ==================================================================
   function bindEvents() {
     document.addEventListener("click", (event) => {
@@ -1950,7 +1950,7 @@
         return;
       }
       if (event.target.closest("#btn-last-safe")) {
-        // Géré par data-action, garde-fou.
+        // Handled by data-action, guard rail.
         return;
       }
     });
@@ -2008,7 +2008,7 @@
     if (tabName === "analysis" && state.game && !state.game.analysis) refreshAnalysis();
   }
 
-  // Expose pour les tests manuels dans la console.
+  // Expose for manual testing in the console.
   window.FreeCellCoach = {
     state,
     startNewDeal,

@@ -1,0 +1,42 @@
+{
+  "id": "09-variants",
+  "order": 9,
+  "title": "Playing with 3, 2 then 1 free cell",
+  "summary": "Expert training: fewer resources, more planning.",
+  "content": [
+    "With 3 cells, supermoves lose power and cards must circulate through columns more often.",
+    "With 2 cells, every placement becomes a commitment. Count empty cells before every sequence move.",
+    "With 1 cell, you often need to empty a column before touching low cards. It is the school of patience and planning.",
+    "Level 5 of the coach matches these demanding deals: scarce resources, deep Aces, high search effort."
+  ],
+  "quiz": [
+    {
+      "question": "With 2 empty cells and 1 empty column, what is the supermove capacity to a non-empty column?",
+      "options": [
+        "3",
+        "4",
+        "6",
+        "8"
+      ],
+      "answer": 2,
+      "explanation": "(1 + 2) × 2^1 = 6 cards."
+    },
+    {
+      "question": "Why are variants with fewer cells good training?",
+      "options": [
+        "They are faster",
+        "They force you to save resources and plan",
+        "They remove the Kings",
+        "They change the foundation rules"
+      ],
+      "answer": 1,
+      "explanation": "Fewer cells means fewer repair moves: the plan matters more."
+    }
+  ],
+  "application": {
+    "level": 5,
+    "ms": 9,
+    "cells": 3,
+    "note": "The same deal with 3 cells, for expert training."
+  }
+}

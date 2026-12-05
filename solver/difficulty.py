@@ -1,12 +1,12 @@
-"""Calcul objectif et reproductible de la difficulté d'une donne.
+"""Objective, reproducible difficulty rating for a deal.
 
-Le critère principal est le **nombre minimal de cellules libres** avec lequel
-la donne reste soluble. Il est complété par l'effort du solveur, la profondeur
-des cartes basses et la longueur de la solution.
+The main criterion is the **minimum number of free cells** with which the deal
+remains solvable. It is complemented by solver effort, the depth of low cards
+and the solution length.
 
-Les seuils sont calibrés pour donner cinq classes utiles à l'entraînement ;
-le script ``tools/calibrate_difficulty.py`` permet de les ajuster sur un
-échantillon de 1 000 donnes.
+Thresholds are calibrated to provide five training-friendly classes; the
+``tools/calibrate_difficulty.py`` script can adjust them on a sample of 1,000
+deals.
 """
 
 from __future__ import annotations
@@ -31,10 +31,10 @@ _CALIBRATION_PATH = config.BASE_DIR / "data" / "calibration_1000.json"
 
 @lru_cache(maxsize=1)
 def buried_reference() -> tuple[float, ...]:
-    """Distribution de référence des ``buried_score`` bruts (MS 1–1000).
+    """Reference distribution of raw ``buried_score`` values (MS 1–1000).
 
-    Le fichier ``data/calibration_1000.json`` est la source de la
-    normalisation par percentile. Il est chargé une seule fois par processus.
+    The ``data/calibration_1000.json`` file is the source for percentile
+    normalization. It is loaded once per process.
     """
     try:
         data = json.loads(_CALIBRATION_PATH.read_text(encoding="utf-8"))
@@ -49,16 +49,16 @@ def buried_reference() -> tuple[float, ...]:
 
 
 def buried_percentile(raw_score: float, reference: Sequence[float] | None = None) -> float:
-    """Rang percentile du ``buried_score`` brut, dans [0, 1].
+    """Percentile rank of the raw ``buried_score``, in [0, 1].
 
-    Formule du rang moyen :
-    ``(nombre de valeurs strictement inférieures + moitié des égalités) / N``.
-    Les égalités partagent donc le même percentile.
+    Average-rank formula:
+    ``(number of strictly smaller values + half of ties) / N``.
+    Ties therefore share the same percentile.
     """
     values = tuple(reference) if reference is not None else buried_reference()
     if not values:
-        # Repli si le fichier de calibration n'est pas disponible : échelle
-        # linéaire approximative, plafonnée par ``BURIED_MAX``.
+        # Fallback when the calibration file is unavailable: approximate
+        # linear scale, capped by ``BURIED_MAX``.
         return min(1.0, max(0.0, float(raw_score) / 30.0))
     ordered = sorted(float(value) for value in values)
     raw = float(raw_score)
@@ -68,7 +68,7 @@ def buried_percentile(raw_score: float, reference: Sequence[float] | None = None
 
 
 def buried_component(raw_score: float, reference: Sequence[float] | None = None) -> float:
-    """Composante enfouissement normalisée : ``12 × percentile``, plafonnée."""
+    """Normalized buried component: ``12 × percentile``, capped."""
     return min(BURIED_MAX, BURIED_MAX * buried_percentile(raw_score, reference))
 
 
@@ -78,14 +78,14 @@ def compute_score(
     buried_score: float,
     solution_length: int,
 ) -> tuple[float, dict[str, float]]:
-    """Calcule le score et ses composantes détaillées.
+    """Compute the score and its detailed components.
 
-    Composantes :
-    - ``base`` : 0, 25, 50 ou 76 selon le minimum de cellules (0/1 → 0) ;
-    - ``effort`` : ``min(18, log10(max(1, expanded)) × 3.5)`` ;
-    - ``buried`` : ``12 × percentile(buried_score)``, percentile empirique
-      calculé sur les 1 000 donnes MS de ``data/calibration_1000.json`` ;
-    - ``length`` : ``min(8, max(0, (solution_length - 100) / 15))``.
+    Components:
+    - ``base``: 0, 25, 50 or 76 depending on the minimum cell count (0/1 → 0);
+    - ``effort``: ``min(18, log10(max(1, expanded)) × 3.5)``;
+    - ``buried``: ``12 × percentile(buried_score)``, empirical percentile
+      computed on the 1,000 MS deals in ``data/calibration_1000.json``;
+    - ``length``: ``min(8, max(0, (solution_length - 100) / 15))``.
     """
     base = {0: 0.0, 1: 0.0, 2: 25.0, 3: 50.0, 4: 76.0}.get(min_freecells, 76.0)
     effort = min(18.0, math.log10(max(1, expanded)) * 3.5)
@@ -104,25 +104,25 @@ def compute_score(
     }
 
 LEVEL_NAMES = {
-    1: "Débutant",
-    2: "Intermédiaire",
-    3: "Confirmé",
-    4: "Avancé",
+    1: "Beginner",
+    2: "Intermediate",
+    3: "Skilled",
+    4: "Advanced",
     5: "Expert",
 }
 
 LEVEL_DESCRIPTIONS = {
-    1: "Donne très guidée : les cartes basses sont accessibles.",
-    2: "Donne accessible : quelques manœuvres de déblocage.",
-    3: "Donne soutenue : il faut planifier et économiser ses cellules.",
-    4: "Donne exigeante : les cartes basses sont profondes.",
-    5: "Donne experte : ressources rares et effort de recherche élevé.",
+    1: "Highly guided deal: low cards are accessible.",
+    2: "Accessible deal: a few unblocking maneuvers.",
+    3: "Demanding deal: plan ahead and use free cells sparingly.",
+    4: "Tough deal: low cards are buried deep.",
+    5: "Expert deal: scarce resources and heavy search effort.",
 }
 
 
 @dataclass(slots=True)
 class DifficultyReport:
-    """Verdict de difficulté et données de calibration."""
+    """Difficulty verdict and calibration data."""
 
     level: int
     label: str
@@ -158,10 +158,10 @@ class DifficultyReport:
 
 
 def state_with_freecells(state: State, count: int) -> State | None:
-    """Adapte une position à une variante de 0 à 4 cellules.
+    """Adapt a position to a variant with 0 to 4 cells.
 
-    Retourne None si la réduction demandée obligerait à déplacer une carte
-    actuellement en cellule libre.
+    Returns None if the requested reduction would require moving a card that
+    is currently in a free cell.
     """
     if not 0 <= count <= 4:
         return None
@@ -178,12 +178,12 @@ def _min_freecells(
     time_limit: float = 1.4,
     solve_fn: Callable[[State], object] = solve,
 ) -> tuple[int, dict[int, str]]:
-    """Trouve le minimum de cellules, sans tester inutilement la variante 0.
+    """Find the minimum cell count without needlessly testing variant 0.
 
-    Tester 1 cellule d'abord est plus efficace : si la donne échoue avec
-    1 cellule, elle ne peut pas réussir avec 0 (moins de ressources). Le test
-    0 n'est donc lancé que lorsqu'il peut changer le résultat, c'est-à-dire
-    quand la variante 1 cellule est soluble.
+    Testing 1 cell first is more efficient: if the deal fails with 1 cell, it
+    cannot succeed with 0 (fewer resources). The 0 test is therefore only run
+    when it can change the result, that is, when the 1-cell variant is
+    solvable.
     """
     verdicts: dict[int, str] = {}
     solved_one = False
@@ -223,28 +223,30 @@ def _score(
 ) -> tuple[float, list[str], dict[str, float]]:
     score, components = compute_score(min_freecells, expanded, buried_score, solution_length)
     rationale = [
-        f"Solvable avec {min_freecells} cellule(s) libre(s)",
-        f"{expanded} états explorés",
-        f"{solution_length} coups dans la solution",
-        f"Profondeur brute des cartes basses : {buried_score:.1f} "
-        f"(percentile {components['buried_percentile']:.3f})",
+        f"Solvable with {min_freecells} free cell(s)",
+        f"{expanded} states explored",
+        f"{solution_length} moves in the solution",
+        (
+            f"Raw low-card depth: {buried_score:.1f} "
+            f"(percentile {components['buried_percentile']:.3f})"
+        ),
     ]
     return score, rationale, components
 
 
-#: Seuils calibrés sur les donnes Microsoft 1–1000 (échantillon complet).
-#: Chaque seuil est le mi-point entre deux scores consécutifs aux rangs
-#: 200, 450, 700 et 900, ce qui donne exactement 200 / 250 / 250 / 200 / 100
-#: donnes, soit 20 / 25 / 25 / 20 / 10 %. ``score < seuil`` détermine le
-#: niveau ; le dernier palier est Expert.
+#: Thresholds calibrated on Microsoft deals 1–1000 (full sample).
+#: Each threshold is the midpoint between two consecutive scores at ranks
+#: 200, 450, 700 and 900, which gives exactly 200 / 250 / 250 / 200 / 100
+#: deals, i.e. 20 / 25 / 25 / 20 / 10 %. ``score < threshold`` determines the
+#: level; the last tier is Expert.
 LEVEL_THRESHOLDS: tuple[float, float, float, float] = (32.3616, 41.3956, 48.0506, 70.3259)
 
 
 def level_from_score(score: float) -> int:
-    """Convertit le score 0-100 en niveau 1-5.
+    """Convert a 0-100 score into a 1-5 level.
 
-    Seuils calibrés par quantiles sur les donnes Microsoft 1–1000 afin
-    d'obtenir une répartition proche de 20 / 25 / 25 / 20 / 10 %.
+    Thresholds calibrated by quantiles on Microsoft deals 1–1000 to obtain a
+    distribution close to 20 / 25 / 25 / 20 / 10 %.
     """
     if score < LEVEL_THRESHOLDS[0]:
         return 1
@@ -265,16 +267,16 @@ def assess_deal(
     solve_fn: Callable[[State], object] | None = None,
     main_result: object | None = None,
 ) -> DifficultyReport:
-    """Calcule la difficulté d'une donne et renvoie aussi sa solution."""
+    """Compute a deal's difficulty and also return its solution."""
     state = deal.initial_state(freecells_count=4)
     solver = solve_fn or (lambda s: solve(s, time_limit=time_limit))
     variant_base = solve_fn or (lambda s: solve(s, time_limit=variant_time_limit))
 
     def variant_solver(candidate: State) -> object:
         result = variant_base(candidate)
-        # Un timeout de variante ne doit pas faire croire que la donne exige
-        # plus de cellules qu'en réalité. On retente une fois avec un budget
-        # plus large ; les verdicts d'insolubilité, eux, sont conservés.
+        # A variant timeout must not make the deal look as if it required more
+        # cells than it really does. Retry once with a larger budget;
+        # unsolvability verdicts are kept.
         if getattr(result, "status", None) in ("timeout", "limit"):
             retry = solve(candidate, time_limit=max(variant_time_limit * 2.0, 3.0))
             return retry
@@ -294,7 +296,7 @@ def assess_deal(
             buried_score=0.0,
             rationale=[],
             solvable=False,
-            message=getattr(main, "message", "Non résolue"),
+            message=getattr(main, "message", "Not solved"),
         )
 
     stats = getattr(main, "stats", None)
@@ -309,7 +311,7 @@ def assess_deal(
         len(getattr(main, "solution", [])),
     )
     level = level_from_score(score)
-    rationale.append("Verdicts par nombre de cellules : " + ", ".join(f"{k}={v}" for k, v in verdicts.items()))
+    rationale.append("Verdicts by cell count: " + ", ".join(f"{k}={v}" for k, v in verdicts.items()))
     return DifficultyReport(
         level=level,
         label=LEVEL_NAMES[level],
@@ -331,7 +333,7 @@ def assess_deal(
 
 
 def quick_level(state: State, *, expanded: int = 0, solution_length: int = 0) -> int:
-    """Estimation rapide sans tests de variantes, pour l'affichage."""
+    """Quick estimate without variant tests, for display purposes."""
     analysis = analyze(state)
     score, _, _ = _score(4, expanded, analysis.buried_score, solution_length)
     return level_from_score(score)

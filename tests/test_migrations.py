@@ -1,4 +1,4 @@
-"""Tests du versionnement SQLite, des sauvegardes et de la fusion seed."""
+"""Tests for SQLite versioning, backups and seed merging."""
 
 from __future__ import annotations
 
@@ -104,7 +104,7 @@ def test_v1_applies_next_migration_in_transaction(tmp_path) -> None:
         migrations,
         "002_add_widgets.sql",
         "CREATE TABLE widgets (id INTEGER PRIMARY KEY, name TEXT NOT NULL);\n"
-        "INSERT INTO widgets (name) VALUES ('rouage');\n",
+        "INSERT INTO widgets (name) VALUES ('gear');\n",
     )
     backups = tmp_path / "backups"
 
@@ -121,7 +121,7 @@ def test_v1_applies_next_migration_in_transaction(tmp_path) -> None:
     assert result.backup == backups / f"{db_path.name}.bak-20260102-030405"
     with sqlite3.connect(db_path) as connection:
         assert read_user_version(connection) == 2
-        assert connection.execute("SELECT name FROM widgets").fetchone() == ("rouage",)
+        assert connection.execute("SELECT name FROM widgets").fetchone() == ("gear",)
     with sqlite3.connect(result.backup) as backup:
         assert read_user_version(backup) == 1
         assert backup.execute(
@@ -144,7 +144,7 @@ def test_failed_migration_rolls_back_and_keeps_backup(tmp_path) -> None:
         "002_broken.sql",
         "CREATE TABLE broken_temp (id INTEGER);\n"
         "INSERT INTO broken_temp (id) VALUES (1);\n"
-        "SELECT * FROM table_qui_n_existe_pas;\n",
+        "SELECT * FROM table_that_does_not_exist;\n",
     )
     backups = tmp_path / "backups"
 
@@ -191,8 +191,8 @@ def test_newer_database_is_refused_without_writing(tmp_path) -> None:
 
     assert error.value.current == 99
     assert error.value.supported == 2
-    assert "plus récente" in str(error.value)
-    assert "Aucune écriture" in str(error.value)
+    assert "newer version" in str(error.value)
+    assert "No write" in str(error.value)
     assert db_path.read_bytes() == before
     assert not backups.exists()
     with sqlite3.connect(db_path) as connection:
@@ -221,7 +221,7 @@ def test_backups_are_pruned_to_three(tmp_path) -> None:
     ]
 
 
-@pytest.mark.skipif(os.name != "nt", reason="%APPDATA% spécifique à Windows")
+@pytest.mark.skipif(os.name != "nt", reason="Windows-specific %APPDATA%")
 def test_default_backup_dir_uses_appdata(monkeypatch, tmp_path) -> None:
     monkeypatch.setenv("APPDATA", str(tmp_path))
     assert default_backup_dir(tmp_path / "freecell.db") == tmp_path / "FreeCellCoach"
