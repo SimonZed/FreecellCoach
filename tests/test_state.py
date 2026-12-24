@@ -6,6 +6,7 @@ import pytest
 
 from engine.cards import Card, parse_cards
 from engine.state import State, state_from_columns
+from solver.fcsolve import state_to_board
 
 
 def test_card_encoding_and_parsing() -> None:
@@ -68,6 +69,22 @@ def test_state_roundtrip_text_and_position_code() -> None:
     assert State.from_text(state.to_text()) == state
     assert State.from_position_code(state.position_code()) == state
     assert State.from_dict(state.to_dict()) == state
+
+
+def test_ace_of_clubs_is_serialized_everywhere() -> None:
+    """The ace of clubs has code 0 and must not be mistaken for an empty slot."""
+    assert Card.parse("AC")
+
+    on_foundation = state_from_columns([[] for _ in range(8)], foundations=[1, 1, 1, 1])
+    assert on_foundation.to_dict()["foundation_top"] == ["AC", "AD", "AH", "AS"]
+
+    in_freecell = state_from_columns(
+        [[] for _ in range(8)],
+        freecells=["AC", None, None, None],
+    )
+    assert in_freecell.to_dict()["freecells"] == ["AC", None, None, None]
+    assert State.from_dict(in_freecell.to_dict()) == in_freecell
+    assert "Freecells: AC" in state_to_board(in_freecell)
 
 
 def test_supermove_capacity_formula() -> None:

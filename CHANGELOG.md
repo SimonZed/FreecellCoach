@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed the ace of clubs disappearing from its foundation or from a free cell:
+  its internal code (0) was mistaken for an empty slot.
 - Full English translation of the interface, coach messages, lessons, tests,
   documentation and card indices.
 - Added the MIT license.

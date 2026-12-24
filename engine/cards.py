@@ -11,6 +11,9 @@ with rank from 1 (Ace) to 13 (King) and suit from 0 to 3 in the order
 while exposing ``rank``, ``suit``, ``color`` and a readable notation
 ("TH" = 10♥). This trade-off matters for the solver, which handles hundreds
 of thousands of states.
+
+The ace of clubs has code 0. ``Card`` is nevertheless always truthy, so that
+``if card`` only distinguishes a card from an empty slot (None).
 """
 
 from __future__ import annotations
@@ -56,6 +59,10 @@ class Card(int):
         if not 0 <= int(code) < 52:
             raise ValueError(f"Invalid card code: {code!r}")
         return int.__new__(cls, int(code))
+
+    def __bool__(self) -> bool:
+        """Always true: the ace of clubs (code 0) is a card, not an empty slot."""
+        return True
 
     @classmethod
     def make(cls, rank: int, suit: int) -> "Card":
