@@ -71,17 +71,22 @@ attempts and rejected deals are logged in the log file of the mode in use
 The **`FreeCellCoach.spec`** file is versioned in the repository; it produces
 an **onedir** distribution with the icon, resources, C solver and seed
 database. The `build.ps1` script installs the build dependencies, runs the
-tests, then calls PyInstaller:
+tests, calls PyInstaller, then creates the ZIP to distribute:
 
 ```powershell
 .\build.ps1
 # variants: .\build.ps1 -SkipTests   or   .\build.ps1 -NoInstall
 ```
 
-Result: **`dist\FreeCellCoach\FreeCellCoach.exe`**. Distribute the whole
-`dist\FreeCellCoach` folder, not just the `.exe`. The build also copies
-`FreeCellCoach.exe.config` next to the executable; it lets .NET load pythonnet
-assemblies from a ZIP downloaded from the Internet.
+Results:
+
+- **`dist\FreeCellCoach\FreeCellCoach.exe`**, with `LICENSE.txt` and
+  `FreeCellCoach.exe.config` next to it. The latter lets .NET load pythonnet
+  assemblies from a ZIP downloaded from the Internet.
+- **`dist\FreeCellCoach-v<version>-win64.zip`** and its `.sha256` file. This is
+  the ZIP to distribute, not just the `.exe`. The version comes from
+  `APP_VERSION` in `config.py`. An existing package for the same version is
+  moved to `dist\previous\`.
 
 ---
 
