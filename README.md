@@ -1,6 +1,6 @@
 # FreeCell Coach
 
-> **Version 1.1.0** — A FreeCell training program: verified deals,
+> **Version 1.1.1** — A FreeCell training program: verified deals,
 > game plans, explanations, progressive hints and progress tracking.
 > See the [CHANGELOG](CHANGELOG.md).
 

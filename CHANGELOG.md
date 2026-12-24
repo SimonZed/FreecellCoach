@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 — 2026-12-24
 
 - Fixed the ace of clubs disappearing from its foundation or from a free cell:
   its internal code (0) was mistaken for an empty slot.

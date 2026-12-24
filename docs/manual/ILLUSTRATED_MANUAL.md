@@ -1,5 +1,5 @@
 <!--
-  ILLUSTRATED_MANUAL.md - Complete illustrated user manual for FreeCell Coach (version 1.1.0).
+  ILLUSTRATED_MANUAL.md - Complete illustrated user manual for FreeCell Coach (version 1.1.1).
   Intended audience: a complete beginner, both with computers and with FreeCell.
   Contents: installation and launch, reading the screen, game rules, first game step by step,
   using the coach (plan, hints, analysis, journal, point of no return), solution walkthrough,
@@ -11,7 +11,7 @@
 
 # FreeCell Coach — Illustrated user manual
 
-**Software version: 1.1.0 · English edition**
+**Software version: 1.1.1 · English edition**
 
 FreeCell Coach is a FreeCell game that teaches you to become a very good player. Every deal offered has been **verified winnable** by a solver program before it reaches the screen. A **coach** explains the strategy for each deal, gives you hints without playing for you, and warns you if you have just made the game impossible to win.
 
