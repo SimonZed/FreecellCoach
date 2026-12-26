@@ -26,6 +26,7 @@ TEXTS: dict[str, str] = {
     "ui.solution": "Solution",
     "ui.stats": "Statistics",
     "ui.lessons": "Lessons",
+    "ui.tutorial": "Tutorial",
     "ui.settings": "Settings",
     "ui.plan": "Game plan",
     "ui.analysis": "Analysis",

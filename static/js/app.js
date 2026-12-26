@@ -22,21 +22,23 @@
     supermove: "⇢", freecell: "▣", foundation: "♠",
   };
 
-  const DEFAULT_PREFS = {
-    theme: "light",
-    animations: true,
-    speed: 1,
-    autoPlay: Boolean(window.FC_BOOT?.auto_play),
-    noNet: Boolean(window.FC_BOOT?.no_net),
-    hintLevel: "medium",
-    defaultLevel: 1,
+  // Name of each preference on the server, then in this file.
+  const PREF_KEYS = {
+    theme: "theme",
+    animations: "animations",
+    speed: "speed",
+    auto_play: "autoPlay",
+    no_net: "noNet",
+    hint_level: "hintLevel",
+    music: "music",
+    tune: "tune",
   };
 
   const state = {
     game: null,
     pool: null,
     lessons: Array.isArray(window.FC_LESSONS) ? window.FC_LESSONS : [],
-    prefs: { ...DEFAULT_PREFS },
+    prefs: { defaultLevel: 1 },
     selected: null,
     hint: null,
     hintTarget: null,
@@ -51,6 +53,7 @@
     lastAlerts: [],
     lastAlertsSet: false,
     modal: null,
+    modalClosed: null,
     demo: { active: false, steps: [], index: 0, state: null, timer: null, playing: false },
     newDealTab: "level",
     newDealLevel: 1,
@@ -69,7 +72,7 @@
   async function init() {
     cacheRefs();
     applyTexts();
-    loadPrefs();
+    usePrefs(window.FC_PREFS);
     applyPrefs();
     bindEvents();
     if (window.FC_BOOT?.pool_enabled) {
@@ -83,12 +86,15 @@
       renderPoolBars();
     } catch (_) { /* the game remains usable without statistics */ }
 
-    let last = null;
-    try { last = JSON.parse(localStorage.getItem("fc_last_deal") || "null"); } catch (_) {}
-    const params = last && last.source
-      ? last
-      : { source: "pool", level: state.prefs.defaultLevel || 1 };
-    await startNewDeal(params);
+    try {
+      const { game } = await api("/api/game/current");
+      if (game) {
+        applyGame(game);
+        if (game.moves) toast("Welcome back", "Your game continues where you left it.", "ok", 4000);
+        return;
+      }
+    } catch (_) { /* no game to resume: start a new one */ }
+    await startNewDeal({ source: "pool", level: state.prefs.defaultLevel });
   }
 
   function cacheRefs() {
@@ -116,22 +122,15 @@
     });
   }
 
-  function loadPrefs() {
-    try {
-      const raw = localStorage.getItem("fc_prefs");
-      if (raw) Object.assign(state.prefs, JSON.parse(raw));
-    } catch (_) {}
-    state.prefs.defaultLevel = clamp(Number(state.prefs.defaultLevel) || 1, 1, 5);
-    state.prefs.speed = clamp(Number(state.prefs.speed) || 1, 0.5, 3);
-  }
-
-  function savePrefs() {
-    try { localStorage.setItem("fc_prefs", JSON.stringify(state.prefs)); } catch (_) {}
+  /** Take the preferences kept by the server, the only place that lasts. */
+  function usePrefs(saved) {
+    for (const [name, key] of Object.entries(PREF_KEYS)) state.prefs[key] = saved[name];
   }
 
   function applyPrefs() {
     document.documentElement.dataset.theme = state.prefs.theme === "dark" ? "dark" : "light";
     document.documentElement.classList.toggle("no-animations", !state.prefs.animations);
+    FCMusic.set(state.prefs.music ? state.prefs.tune : 0);
   }
 
   // ==================================================================
@@ -243,13 +242,6 @@
       const data = await api(`/api/deal/new?${params.toString()}`);
       state.animateCode = null;
       applyGame(data);
-      try { localStorage.setItem("fc_last_deal", JSON.stringify({
-        source,
-        level: data.deal?.level || level,
-        cells: data.deal?.freecells_count ?? cells,
-        ...(source === "ms" ? { number: data.deal?.number ?? number } : {}),
-        ...(source === "random" ? { seed: data.deal?.seed ?? seed } : {}),
-      })); } catch (_) {}
       hideLoading();
       if (data.auto_moves?.length) toast("Auto-play", autoMovesText(data.auto_moves), "ok", 3600);
       if (data.plan) renderPlan(data.plan);
@@ -304,7 +296,7 @@
     if (data.finished === "won") {
       toast(T("ui.win"), T("ui.deal_won"), "ok", 8000);
     }
-    if (data.message && !["Move played.", "New deal ready.", "Imported position ready."].includes(data.message)) {
+    if (data.message && !["Move played.", "New deal ready.", "Imported position ready.", "Game resumed."].includes(data.message)) {
       toast("Coach", data.message, "info", 3200);
     }
     if (data.check?.status === "pending") pollCheck();
@@ -1238,8 +1230,23 @@
     } catch (error) { toast("Cannot redo", error.message, "warning", 3200); }
   }
 
+  /** A game that can still lose something: moves played, or moves to redo. */
+  function gameStarted() {
+    const game = state.game;
+    return !game.finished && Boolean(game.moves || game.can_redo);
+  }
+
   async function restart() {
     if (!state.game || state.busy) return;
+    if (gameStarted() && !await askConfirm({
+      title: "Restart this deal?",
+      subtitle: "This cannot be undone.",
+      sections: [
+        ["Lost", "Your moves, the undo history, the journal, the hint and error counts and the playing time."],
+        ["Kept", "The same deal, from its opening position."],
+      ],
+      action: "Restart",
+    })) return;
     try {
       stopDemo();
       const data = await api("/api/restart", { method: "POST", body: { game_id: state.game.game_id } });
@@ -1260,6 +1267,15 @@
 
   async function abandon() {
     if (!state.game) return;
+    if (gameStarted() && !await askConfirm({
+      title: "Abandon this game?",
+      subtitle: "This cannot be undone.",
+      sections: [
+        ["What happens", "The game ends here and counts as abandoned in your statistics."],
+        ["Kept", "The deal stays in the pool: it may be offered again another day."],
+      ],
+      action: "Abandon",
+    })) return;
     try {
       const data = await api("/api/abandon", { method: "POST", body: { game_id: state.game.game_id } });
       applyGame(data);
@@ -1325,7 +1341,7 @@
   // ==================================================================
   // Modals
   // ==================================================================
-  function openModal({ title, subtitle = "", body = "", footer = "", wide = false, narrow = false, onMount = null }) {
+  function openModal({ title, subtitle = "", body = "", footer = "", wide = false, narrow = false, onMount = null, onClose = null }) {
     closeModal();
     const backdrop = document.createElement("div");
     backdrop.className = "modal-backdrop";
@@ -1342,6 +1358,7 @@
     backdrop.appendChild(modal);
     refs.modalRoot.appendChild(backdrop);
     state.modal = backdrop;
+    state.modalClosed = onClose;
     document.body.classList.add("modal-open");
     backdrop.addEventListener("click", (event) => {
       if (event.target === backdrop) closeModal();
@@ -1352,9 +1369,12 @@
   }
 
   function closeModal() {
+    const closed = state.modalClosed;
     if (state.modal) state.modal.remove();
     state.modal = null;
+    state.modalClosed = null;
     document.body.classList.remove("modal-open");
+    if (closed) closed();
   }
 
   function openNewDealModal() {
@@ -1474,7 +1494,6 @@
           state.prefs.autoPlay = autoPlay;
           state.prefs.noNet = noNet;
           state.newDealCells = Number(cellsSelect.value);
-          savePrefs();
           syncPrefs();
           if (state.newDealTab === "import") {
             const text = root.querySelector("#import-position").value.trim();
@@ -1541,7 +1560,6 @@
       state.animateCode = null;
       applyGame(data);
       hideLoading();
-      try { localStorage.removeItem("fc_last_deal"); } catch (_) {}
       const uncertain = Boolean(data.deal?.uncertain_import);
       toast(
         uncertain ? "Imported position, uncertain solvability" : "Imported position",
@@ -1830,86 +1848,169 @@
       </div>`;
   }
 
+  function openTutorial() {
+    FCTutorial.open({ openModal, closeModal, cardSrc, cardLabel, esc });
+  }
+
+  // ==================================================================
+  // Confirmations
+  // ==================================================================
+  /** Ask before something that cannot be undone. Resolves to true or false. */
+  function askConfirm({ title, subtitle, sections, action }) {
+    return new Promise((resolve) => {
+      const modal = openModal({
+        title,
+        subtitle,
+        narrow: true,
+        body: sections.map(([heading, text]) => `
+          <div class="confirm-section"><h3>${esc(heading)}</h3><p>${esc(text)}</p></div>`).join(""),
+        footer: `
+          <button class="btn" data-answer="no">Cancel</button>
+          <button class="btn btn-danger" data-answer="yes">${esc(action)}</button>`,
+        onClose: () => resolve(false),
+      });
+      modal.querySelector('[data-answer="no"]').addEventListener("click", closeModal);
+      modal.querySelector('[data-answer="yes"]').addEventListener("click", () => {
+        resolve(true);
+        closeModal();
+      });
+      modal.querySelector('[data-answer="no"]').focus();
+    });
+  }
+
+  // ==================================================================
+  // Settings
+  // ==================================================================
   function openSettings() {
-    const body = `
-      <div class="settings-list">
-        <div class="setting-row">
-          <div><label for="pref-theme">Theme</label><small>Light or dark.</small></div>
-          <select id="pref-theme">
-            <option value="light" ${state.prefs.theme !== "dark" ? "selected" : ""}>Light</option>
-            <option value="dark" ${state.prefs.theme === "dark" ? "selected" : ""}>Dark</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div><label for="pref-anim">Animations</label><small>Turn them off if you prefer instant rendering.</small></div>
-          <label class="switch"><input type="checkbox" id="pref-anim" ${state.prefs.animations ? "checked" : ""}><span></span></label>
-        </div>
-        <div class="setting-row">
-          <div><label for="pref-speed">Walkthrough speed</label><small id="speed-label">${state.prefs.speed}×</small></div>
-          <input type="range" id="pref-speed" min="0.5" max="2.5" step="0.25" value="${state.prefs.speed}">
-        </div>
-        <div class="setting-row">
-          <div><label for="pref-autoplay">Safe auto-play</label><small>Aces, 2s and safe foundation moves happen automatically.</small></div>
-          <label class="switch"><input type="checkbox" id="pref-autoplay" ${state.prefs.autoPlay ? "checked" : ""}><span></span></label>
-        </div>
-        <div class="setting-row">
-          <div><label for="pref-nonet">No-net mode by default</label><small>No alerts during the game; summary at the end.</small></div>
-          <label class="switch"><input type="checkbox" id="pref-nonet" ${state.prefs.noNet ? "checked" : ""}><span></span></label>
-        </div>
-        <div class="setting-row">
-          <div><label for="pref-hint">Default hint</label><small>The board's "Hint" button.</small></div>
-          <select id="pref-hint">
-            <option value="light" ${state.prefs.hintLevel === "light" ? "selected" : ""}>Light</option>
-            <option value="medium" ${state.prefs.hintLevel === "medium" ? "selected" : ""}>Medium</option>
-            <option value="full" ${state.prefs.hintLevel === "full" ? "selected" : ""}>Full</option>
-          </select>
-        </div>
-      </div>
-      <p class="modal-note">Preferences are saved on this device. Themes and animations are applied immediately.</p>
-    `;
+    const prefs = state.prefs;
+    const toggle = (id, title, note, checked) => `
+      <div class="setting-row">
+        <div><label for="${id}">${title}</label><small>${note}</small></div>
+        <label class="switch"><input type="checkbox" id="${id}" ${checked ? "checked" : ""}><span></span></label>
+      </div>`;
+    const options = (values, current) => values.map(([value, label]) =>
+      `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`).join("");
     const modal = openModal({
       title: "Settings",
-      subtitle: "Adapt the coach to the way you play.",
-      body,
-      footer: `<button class="btn" data-modal-cancel>Cancel</button><button class="btn btn-primary" id="save-settings">Save</button>`,
+      subtitle: "Every change applies at once and is kept.",
       narrow: true,
-      onMount: (root) => {
-        root.querySelector("[data-modal-cancel]").addEventListener("click", closeModal);
-        const speed = root.querySelector("#pref-speed");
-        const speedLabel = root.querySelector("#speed-label");
-        speed.addEventListener("input", () => { speedLabel.textContent = `${speed.value}×`; });
-        root.querySelector("#save-settings").addEventListener("click", () => {
-          state.prefs.theme = root.querySelector("#pref-theme").value;
-          state.prefs.animations = root.querySelector("#pref-anim").checked;
-          state.prefs.speed = Number(speed.value);
-          state.prefs.autoPlay = root.querySelector("#pref-autoplay").checked;
-          state.prefs.noNet = root.querySelector("#pref-nonet").checked;
-          state.prefs.hintLevel = root.querySelector("#pref-hint").value;
-          savePrefs();
-          applyPrefs();
-          syncPrefs();
-          closeModal();
-          toast("Settings saved", "", "ok", 2000);
-        });
-      },
+      body: `
+        <div class="settings-list">
+          <div class="setting-row">
+            <div><label for="pref-theme">Theme</label><small>Light or dark.</small></div>
+            <select id="pref-theme">${options([["light", "Light"], ["dark", "Dark"]], prefs.theme)}</select>
+          </div>
+          <div class="setting-music">
+            ${toggle("pref-music", "Background music", "A quiet tune that plays while you play.", prefs.music)}
+            <div class="tune-list" role="group" aria-label="Tune">
+              ${FCMusic.names.map((name, index) => `<button class="tune" data-tune="${index + 1}">${esc(name)}</button>`).join("")}
+            </div>
+          </div>
+          ${toggle("pref-anim", "Animations", "Turn them off if you prefer instant rendering.", prefs.animations)}
+          <div class="setting-row">
+            <div><label for="pref-speed">Walkthrough speed</label><small id="speed-label">${prefs.speed}×</small></div>
+            <input type="range" id="pref-speed" min="0.5" max="2.5" step="0.25" value="${prefs.speed}">
+          </div>
+          ${toggle("pref-autoplay", "Safe auto-play", "Aces, 2s and safe cards go up by themselves. Applies from the next deal.", prefs.autoPlay)}
+          ${toggle("pref-nonet", "No-net mode", "No alerts during the game; summary at the end. Applies from the next deal.", prefs.noNet)}
+          <div class="setting-row">
+            <div><label for="pref-hint">Default hint</label><small>The board's "Hint" button.</small></div>
+            <select id="pref-hint">${options([["light", "Light"], ["medium", "Medium"], ["full", "Full"]], prefs.hintLevel)}</select>
+          </div>
+        </div>`,
+      footer: `
+        <button class="btn" id="reset-preferences">Reset preferences…</button>
+        <button class="btn" id="reset-progress">Reset all progress…</button>
+        <button class="btn btn-primary foot-end" data-modal-cancel>Close</button>`,
     });
-    return modal;
+    const find = (selector) => modal.querySelector(selector);
+    const change = (key, value) => {
+      state.prefs[key] = value;
+      applyPrefs();
+      syncPrefs();
+      showTunes();
+    };
+    const showTunes = () => modal.querySelectorAll(".tune").forEach((button) => {
+      const active = Number(button.dataset.tune) === state.prefs.tune;
+      button.classList.toggle("active", active);
+      button.classList.toggle("silent", !state.prefs.music);
+      button.setAttribute("aria-pressed", String(active));
+    });
+    showTunes();
+    find("#pref-theme").addEventListener("change", (event) => change("theme", event.target.value));
+    find("#pref-hint").addEventListener("change", (event) => change("hintLevel", event.target.value));
+    find("#pref-anim").addEventListener("change", (event) => change("animations", event.target.checked));
+    find("#pref-autoplay").addEventListener("change", (event) => change("autoPlay", event.target.checked));
+    find("#pref-nonet").addEventListener("change", (event) => change("noNet", event.target.checked));
+    find("#pref-music").addEventListener("change", (event) => change("music", event.target.checked));
+    find("#pref-speed").addEventListener("input", (event) => {
+      find("#speed-label").textContent = `${event.target.value}×`;
+    });
+    find("#pref-speed").addEventListener("change", (event) => change("speed", Number(event.target.value)));
+    modal.querySelectorAll(".tune").forEach((button) => button.addEventListener("click", () => {
+      // Choosing a tune is asking to hear it.
+      state.prefs.music = true;
+      find("#pref-music").checked = true;
+      change("tune", Number(button.dataset.tune));
+    }));
+    find("#reset-preferences").addEventListener("click", resetPreferences);
+    find("#reset-progress").addEventListener("click", resetProgress);
+    find("[data-modal-cancel]").addEventListener("click", closeModal);
+  }
+
+  async function resetPreferences() {
+    const confirmed = await askConfirm({
+      title: "Reset preferences?",
+      subtitle: "Your progress is not affected.",
+      sections: [
+        ["Back to defaults", "Theme, music, animations, walkthrough speed, safe auto-play, no-net mode and default hint."],
+        ["Kept", "The deals you have won, the deal pool, all statistics, the lessons and the game in progress."],
+      ],
+      action: "Reset preferences",
+    });
+    if (confirmed) {
+      try {
+        usePrefs(await api("/api/settings/reset", { method: "POST" }));
+        applyPrefs();
+        toast("Preferences reset", "", "ok", 2600);
+      } catch (error) { toast("Reset failed", error.message, "danger", 6000); }
+    }
+    openSettings();
+  }
+
+  async function resetProgress() {
+    const confirmed = await askConfirm({
+      title: "Reset all progress?",
+      subtitle: "This cannot be undone.",
+      sections: [
+        ["Erased", "The list of deals you have won, all statistics and recent games, your progress in the lessons and the game in progress. The pool goes back to its starter deals and the solver fills it again."],
+        ["Kept", "Your preferences: theme, music, animations, walkthrough speed, safe auto-play, no-net mode and default hint."],
+      ],
+      action: "Reset progress",
+    });
+    if (!confirmed) { openSettings(); return; }
+    showLoading("Erasing your progress…");
+    try {
+      const data = await api("/api/progress/reset", { method: "POST" });
+      state.lessons = data.lessons || [];
+      state.stats = null;
+      state.prefs.defaultLevel = 1;
+      await startNewDeal({ source: "pool", level: 1 });
+      toast("Progress reset", "Here is a fresh start.", "ok", 3500);
+    } catch (error) {
+      hideLoading();
+      toast("Reset failed", error.message, "danger", 8000);
+    }
   }
 
   async function syncPrefs() {
+    const body = {};
+    for (const [name, key] of Object.entries(PREF_KEYS)) body[name] = state.prefs[key];
     try {
-      await api("/api/settings", {
-        method: "POST",
-        body: {
-          theme: state.prefs.theme,
-          animations: state.prefs.animations,
-          speed: state.prefs.speed,
-          auto_play: state.prefs.autoPlay,
-          no_net: state.prefs.noNet,
-          hint_level: state.prefs.hintLevel,
-        },
-      });
-    } catch (_) { /* local preferences remain valid */ }
+      await api("/api/settings", { method: "POST", body });
+    } catch (error) {
+      toast("Preferences not saved", error.message, "warning", 4000);
+    }
   }
 
   // ==================================================================
@@ -1922,6 +2023,7 @@
         const action = actionButton.dataset.action;
         if (action === "new-deal") { event.preventDefault(); openNewDealModal(); }
         else if (action === "stats") { event.preventDefault(); openStats(); }
+        else if (action === "tutorial") { event.preventDefault(); openTutorial(); }
         else if (action === "lessons") { event.preventDefault(); openLessons(); }
         else if (action === "settings") { event.preventDefault(); openSettings(); }
         else if (action === "undo") { event.preventDefault(); undo(); }

@@ -20,6 +20,7 @@
         <span class="chip chip-level" id="deal-level">Lv. 1</span>
       </div>
       <nav class="topbar-actions" aria-label="Main navigation">
+        <button class="btn btn-ghost" data-action="tutorial" data-i18n="ui.tutorial">Tutorial</button>
         <button class="btn btn-ghost" data-action="stats" data-i18n="ui.stats">Statistics</button>
         <button class="btn btn-ghost" data-action="lessons" data-i18n="ui.lessons">Lessons</button>
         <button class="btn btn-ghost" data-action="settings" data-i18n="ui.settings">Settings</button>
@@ -263,6 +264,8 @@
     window.FC_PREFS = {{ preferences | tojson }};
     window.FC_CARD_FORMATS = {{ card_formats | tojson }};
   </script>
+  <script src="{{ url_for('static', filename='js/music.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>
