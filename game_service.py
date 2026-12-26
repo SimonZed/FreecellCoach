@@ -2,6 +2,10 @@
 
 The client is never the source of truth: every move is revalidated against
 the server state, then auto-play and analysis are applied server-side.
+
+The game in progress is saved in the database after each change and when the
+program closes, so that it can be resumed at the next launch. A deal that was
+won leaves the pool. ``reset_progress`` erases games, statistics and lessons.
 """
 
 from __future__ import annotations

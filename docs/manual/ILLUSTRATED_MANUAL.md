@@ -1,9 +1,9 @@
 <!--
-  ILLUSTRATED_MANUAL.md - Complete illustrated user manual for FreeCell Coach (version 1.1.1).
+  ILLUSTRATED_MANUAL.md - Complete illustrated user manual for FreeCell Coach (version 1.2.0).
   Intended audience: a complete beginner, both with computers and with FreeCell.
   Contents: installation and launch, reading the screen, game rules, first game step by step,
   using the coach (plan, hints, analysis, journal, point of no return), solution walkthrough,
-  choosing deals, lessons, summary, statistics, settings, position import/export,
+  choosing deals, lessons, tutorial, summary, statistics, settings, music, resets, position import/export,
   training program, troubleshooting, glossary and keyboard shortcut cheat sheet.
   The images are in the "images" folder next to this file; they are real
   screenshots of the software. A PDF version of the same content is provided: FreeCell_Coach_Manual.pdf.
@@ -11,7 +11,7 @@
 
 # FreeCell Coach — Illustrated user manual
 
-**Software version: 1.1.1 · English edition**
+**Software version: 1.2.0 · English edition**
 
 FreeCell Coach is a FreeCell game that teaches you to become a very good player. Every deal offered has been **verified winnable** by a solver program before it reaches the screen. A **coach** explains the strategy for each deal, gives you hints without playing for you, and warns you if you have just made the game impossible to win.
 
@@ -95,9 +95,21 @@ From now on, double-clicking the **FreeCellCoach** icon on your desktop launches
 
 1. Double-click **`FreeCellCoach.exe`** (or the desktop shortcut).
 2. Windows may display a blue screen saying **"Windows protected your PC"**. This is normal for a home-made program that does not have a paid digital signature. Click **More info**, then **Run anyway**. This message usually appears only once.
-3. Wait a few seconds: the **FreeCell Coach** window opens and a first deal is dealt automatically.
+3. Wait a few seconds: the **FreeCell Coach** window opens and a first deal is dealt automatically. Quiet music plays: to turn it off, see [chapter 13](#13-settings).
+4. Never played FreeCell? Click **Tutorial** at the top of the screen (see below).
 
 > 💡 **Tip:** on first launch, the software prepares its personal files. Startup may take a little longer than on later launches.
+
+#### The tutorial in the software
+
+The **Tutorial** button at the top of the screen opens a short illustrated guide in two parts:
+
+- **How to play FreeCell**: the rules, one picture at a time, for someone who has never played;
+- **How to use this program**: the buttons, the coach, the hints and the settings.
+
+![The tutorial: the list of pages on the left, the page on the right](images/21_tutoriel.png)
+
+Click **Next** to go to the next page, or click a title in the list on the left to go straight to it. Close the window with **✕** or `Esc`: your game has not moved.
 
 ### 2.4 If a message mentions "WebView2"
 
@@ -110,6 +122,10 @@ FreeCell Coach uses a Windows component called **Microsoft Edge WebView2** to di
 ### 2.5 Quitting the game
 
 Simply close the window with the **✕** cross in the top right. Your progress (statistics, completed lessons, settings) is saved automatically.
+
+**The game in progress is saved too**, after each move. The next time you open FreeCell Coach, you find it as you left it: same cards, same time, same counters, and **Undo** still works.
+
+**Example:** you have played 12 moves and dinner is ready. Close the window. Tomorrow, open the program: the game continues at move 12.
 
 > 💡 **Good to know:** if you double-click the program while it is already open, it does not open a second window: the existing window simply comes back to the foreground.
 
@@ -133,7 +149,7 @@ Here is the main screen as it appears during a game.
 | Area | What it is for |
 |---|---|
 | Deal name and level | Shows which deal you are playing (for example "Microsoft deal #1") and its difficulty level. |
-| Main menu | **Statistics**, **Lessons**, **Settings** and **New deal**. |
+| Main menu | **Statistics**, **Lessons**, **Tutorial**, **Settings** and **New deal**. |
 | Free cells | Four temporary storage slots, one card per slot. The number shows how many are empty. |
 | Foundations | The four destination piles, one per suit (♣ ♦ ♥ ♠). The goal is to move all 52 cards up there. The counter shows the cards already moved up. |
 | The eight columns | The heart of the game. All the cards are visible from the start. |
@@ -289,7 +305,7 @@ Double-click a card: the software plays it automatically to the best destination
 
 - **Undo** (or `Ctrl` + `Z`): returns to the previous move. You can undo as many moves as you like, back to the start of the game.
 - **Redo** (or `Ctrl` + `Y`): replays a move you have just undone.
-- **Restart**: puts the deal back to its starting state.
+- **Restart**: puts the deal back to its starting state. If you have already played, the software asks you to confirm, because this cannot be undone. Click **Restart** to confirm or **Cancel** to keep your game.
 
 ### 6.5 Watching the counters
 
@@ -459,6 +475,8 @@ Click the card for the level you want, then **Play this deal**. Under each level
 
 The level is calculated mainly from the **minimum number of cells** needed to win the deal (shown in the deal information under "Min. cells").
 
+> 💡 **Good to know:** a deal you have **won** is no longer offered by level, so you always get something new. To play it again, type its number in **Microsoft no.** or its seed in **Random**.
+
 ### 9.2 Microsoft no.
 
 The deals in Windows FreeCell are numbered from 1 to 1,000,000. Type a number to replay exactly the same deal as in the Windows game, or to share a deal with a friend ("try No. 617!").
@@ -548,7 +566,7 @@ The summary contains:
 
 ### 11.2 Abandoning
 
-If you are stuck and do not want to continue, click **Abandon**. The game is recorded as abandoned and a summary is still shown. Then click **New deal**.
+If you are stuck and do not want to continue, click **Abandon**. If you have already played, the software asks you to confirm: click **Abandon** again, or **Cancel** to keep playing. The game is recorded as abandoned and a summary is still shown. Then click **New deal**.
 
 > 💡 **Tip:** before abandoning, try **Back to the last safe move** or **Restart**: replaying the same deal with what you have learned is an excellent exercise.
 
@@ -588,13 +606,31 @@ Click **Settings** at the top of the screen.
 | Setting | Effect |
 |---|---|
 | **Theme** | **Light** or **Dark**. |
+| **Background music** | Turns the music on or off. Below it, click the name of a tune to hear it: there are five. |
 | **Animations** | Turn them off if the computer is slow or if you prefer instant moves. |
 | **Walkthrough speed** | From 0.5× (slow) to 2.5× (fast) for automatic playback of the solution. |
 | **Safe auto-play** | Default value of the option for new deals. |
-| **No-net mode by default** | Default value of the option for new deals. |
+| **No-net mode** | Default value of the option for new deals. |
 | **Default hint** | Hint level given by the **Hint** button and the `H` key: **Light**, **Medium** or **Full**. |
 
-Click **Save** to apply, or **Cancel** to close without changing anything.
+Every change **applies at once** and is kept the next time you open the program. There is nothing to save: click **Close** when you are done. **Safe auto-play** and **No-net mode** apply from the next deal.
+
+**Example — turning off the music:** click **Settings**, click the switch to the right of **Background music**, then **Close**. To make the music quieter instead, use the volume of your computer (the small speaker at the bottom right of the screen).
+
+### 13.1 The two reset buttons
+
+At the bottom of the window, two buttons put things back to the beginning. Each one first shows what will be erased and what will be kept. **Nothing is erased until you confirm.**
+
+| Button | Erased | Kept |
+|---|---|---|
+| **Reset preferences…** | Your settings: theme, music, animations, speed, auto-play, no-net mode, default hint. | Your games, statistics and lessons. |
+| **Reset all progress…** | Your statistics, the list of deals you have won, your progress in the **nine lessons** and the game in progress. | Your settings. |
+
+![The confirmation shown before erasing your progress](images/28_remise_a_zero.png)
+
+> ⚠️ **Warning:** **Reset all progress** cannot be undone. Click **Cancel** if you are not sure.
+
+### 13.2 The dark theme
 
 Here is the same game in the **dark** theme, easier on the eyes in the evening:
 
@@ -678,10 +714,15 @@ This is not an error: the position is complex and the software did not have time
 - For a sequence of cards, check the supermove capacity in the **Analysis** tab: you may not have enough free cells or empty columns.
 
 **I want to start from scratch (erase my statistics).**
-1. Close FreeCell Coach.
-2. Open the data folder (`Windows` + `R`, type `%APPDATA%\FreeCellCoach`, `Enter`).
-3. Rename the `freecell.db` file to `freecell-ancien.db` (right-click → **Rename**). Do not delete it: you can put it back by giving it its original name.
-4. Restart FreeCell Coach: a fresh database is created.
+Click **Settings**, then **Reset all progress…**, read what will be erased, and click **Reset progress**. See [section 13.1](#131-the-two-reset-buttons).
+
+**I hear no music.**
+- Check that **Background music** is on in **Settings**.
+- Check that the sound of your computer is not muted (small speaker at the bottom right of the screen).
+- If the game opened in a web browser, click once anywhere in the page: browsers wait for a first click before playing sound.
+
+**A deal I won is no longer offered.**
+This is intended: won deals are not offered again by level. See [section 9.1](#91-by-level-recommended).
 
 **What are the `freecell.db.bak-…` files in the data folder for?**
 They are **automatic backups**, created before each software update that modifies the database. The three most recent are kept. If there is a problem after an update, rename the most recent backup to `freecell.db` (after closing the game).

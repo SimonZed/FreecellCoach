@@ -5,7 +5,8 @@
 #   2. Run the test suite.
 #   3. Build FreeCellCoach.exe with PyInstaller in onedir mode
 #      (FreeCellCoach.spec). The previous dist\FreeCellCoach folder is replaced.
-#   4. Copy FreeCellCoach.exe.config and LICENSE.txt next to the executable.
+#   4. Copy FreeCellCoach.exe.config, LICENSE.txt and THIRD-PARTY-LICENSES.txt
+#      next to the executable.
 #   5. Create the ZIP to distribute and its SHA-256 checksum file. The version
 #      in the file name comes from APP_VERSION in config.py.
 #
@@ -50,6 +51,12 @@ if ($configSource -notmatch '(?m)^APP_VERSION\s*=\s*"(\d+\.\d+\.\d+)"') {
 $version = $Matches[1]
 Write-Host "Version: $version" -ForegroundColor Cyan
 
+# The licenses of the bundled components must be delivered with the program.
+$thirdParty = Join-Path $PSScriptRoot "THIRD-PARTY-LICENSES.txt"
+if (-not (Test-Path -LiteralPath $thirdParty)) {
+    throw "THIRD-PARTY-LICENSES.txt not found; build cancelled."
+}
+
 if (-not $NoInstall) {
     Write-Host "Installing build dependencies..." -ForegroundColor Cyan
     $requirements = Join-Path $PSScriptRoot "requirements-dev.txt"
@@ -87,6 +94,7 @@ if (-not (Test-Path -LiteralPath $exe)) {
 $license = Join-Path $PSScriptRoot "LICENSE"
 $appFolder = Split-Path -Parent $exe
 Copy-Item -LiteralPath $license -Destination (Join-Path $appFolder "LICENSE.txt") -Force
+Copy-Item -LiteralPath $thirdParty -Destination (Join-Path $appFolder "THIRD-PARTY-LICENSES.txt") -Force
 
 Write-Host "Creating the ZIP..." -ForegroundColor Cyan
 $dist = Join-Path $PSScriptRoot "dist"

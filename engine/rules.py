@@ -2,7 +2,8 @@
 
 All functions are pure: they receive an immutable state and return a new
 state. The server can therefore validate every move without ever trusting the
-client.
+client. ``transpose_moves`` rewrites a solution for a position that holds the same
+cards in another order of columns or free cells.
 """
 
 from __future__ import annotations

@@ -2,7 +2,8 @@
 
 The worker progressively fills a SQLite pool of solvable deals, classified by
 difficulty. The user should never wait for the solver: at startup, deals
-already present are served immediately.
+already present are served immediately. The worker can be stopped and started
+again, for example while the player's progress is being reset.
 """
 
 from __future__ import annotations

@@ -2,6 +2,10 @@
 
 HTML routes plus a JSON API. The server remains the source of truth: every
 move, every hint and every solvability check goes through the engine.
+
+It also serves the game to resume at launch (``/api/game/current``), the player's
+preferences (``/api/settings``, with its reset) and the reset of all progress
+(``/api/progress/reset``). The saved theme is applied when the page is built.
 """
 
 from __future__ import annotations

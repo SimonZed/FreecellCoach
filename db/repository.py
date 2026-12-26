@@ -1,4 +1,4 @@
-"""SQLite access: deals, games, moves, progress and settings.
+"""SQLite access: deals, games, moves, progress, settings and saved game.
 
 Each method opens its own short-lived connection: this is simple, safe with
 respect to Flask server threads and the background worker, and sufficient for

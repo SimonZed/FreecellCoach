@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.2.0 — unreleased
+
+- Added music: five original tunes, chosen in the settings, with an on/off
+  switch.
+- Added an illustrated tutorial: the rules in 8 pages, then the coach and the
+  tools in 11 pages.
+- The game in progress is saved after each move and resumed at the next launch.
+- Deals already won are no longer offered by level. They can still be replayed
+  by number.
+- Restart and Abandon ask for confirmation once a move has been played.
+- The settings apply at once and are kept between launches. Before, the desktop
+  version forgot them each time it closed.
+- Added two resets in the settings: "Reset preferences" and "Reset all
+  progress" (games, statistics and lessons).
+- Fixed the Solution button, which could fail after a hint, and hints that could
+  point to the wrong free cell or column.
+- Added `THIRD-PARTY-LICENSES.txt` with the licenses of the bundled components.
+  The Windows build stops if this file is missing.
+- The Windows build no longer includes unused packages found on the build
+  computer (cryptography, setuptools, pywin32).
+
 ## 1.1.1 — 2026-12-24
 
 - Fixed the ace of clubs disappearing from its foundation or from a free cell:

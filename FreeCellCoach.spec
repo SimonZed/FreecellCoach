@@ -53,6 +53,21 @@ hiddenimports = [
 ]
 hiddenimports += collect_submodules("webview")
 
+# Optional packages that PyInstaller picks up when they are installed on the
+# build computer. The game never uses them, and leaving them out keeps the
+# package in line with THIRD-PARTY-LICENSES.txt.
+EXCLUDES = [
+    "pytest",
+    "tests",
+    "cryptography",
+    "setuptools",
+    "pkg_resources",
+    "win32api",
+    "win32evtlog",
+    "win32evtlogutil",
+    "pywintypes",
+]
+
 a = Analysis(
     ["desktop.py"],
     pathex=[str(ROOT)],
@@ -62,7 +77,7 @@ a = Analysis(
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
-    excludes=["pytest", "tests"],
+    excludes=EXCLUDES,
     noarchive=False,
 )
 

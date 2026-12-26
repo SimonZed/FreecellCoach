@@ -2,6 +2,10 @@
    FreeCell Coach — client application.
    No framework: native DOM, JSON calls to the Flask server, SVG card
    rendering. The server remains the source of truth for every move.
+   At launch it resumes the saved game, or deals a new one. It also runs the
+   settings (applied at once, saved on the server), the two resets, the
+   questions asked before Restart and Abandon, the lessons and the statistics.
+   The music is in music.js and the tutorial in tutorial.js.
    ========================================================================= */
 (() => {
   "use strict";

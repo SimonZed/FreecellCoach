@@ -1,6 +1,6 @@
 # FreeCell Coach
 
-> **Version 1.1.1** — A FreeCell training program: verified deals,
+> **Version 1.2.0** — A FreeCell training program: verified deals,
 > game plans, explanations, progressive hints and progress tracking.
 > See the [CHANGELOG](CHANGELOG.md).
 
@@ -80,9 +80,9 @@ tests, calls PyInstaller, then creates the ZIP to distribute:
 
 Results:
 
-- **`dist\FreeCellCoach\FreeCellCoach.exe`**, with `LICENSE.txt` and
-  `FreeCellCoach.exe.config` next to it. The latter lets .NET load pythonnet
-  assemblies from a ZIP downloaded from the Internet.
+- **`dist\FreeCellCoach\FreeCellCoach.exe`**, with `LICENSE.txt`,
+  `THIRD-PARTY-LICENSES.txt` and `FreeCellCoach.exe.config` next to it. The
+  last one lets .NET load pythonnet assemblies from a ZIP downloaded from the Internet.
 - **`dist\FreeCellCoach-v<version>-win64.zip`** and its `.sha256` file. This is
   the ZIP to distribute, not just the `.exe`. The version comes from
   `APP_VERSION` in `config.py`. An existing package for the same version is
@@ -169,6 +169,11 @@ are also in `vendor/fc-solve/README.md`.
 - **Position import**: paste a `state_text` or a `position_code`, check
   solvability, then play a free game. The "Copy position" button in the
   Analysis tab makes sharing easy.
+- **Illustrated tutorial**: the rules, then the coach and the tools.
+- **Music**: five original tunes, with an on/off switch.
+- **Game resumed at launch**: the game in progress is saved after each move.
+  Won deals leave the pool and are no longer offered by level.
+- **Resets**: preferences only, or all progress (games, statistics, lessons).
 - **Light/dark themes**, animations can be disabled, walkthrough speed.
 
 ---
@@ -201,6 +206,8 @@ Main shortcuts:
 ├── FreeCellCoach.spec      # PyInstaller onedir recipe
 ├── build.ps1               # tests + executable build
 ├── assets/                 # application .ico icon
+├── preferences.py          # player preferences: defaults and validation
+├── saved_game.py           # game in progress: packing and unpacking
 ├── game_service.py         # sessions, moves, coach, asynchronous checks
 ├── engine/
 │   ├── cards.py             # cards, suits, notation
@@ -225,10 +232,10 @@ Main shortcuts:
 ├── db/
 │   ├── schema.sql            # baseline schema (user_version = 1)
 │   ├── migrator.py           # migrations, backups, version checks
-│   ├── migrations/            # future migrations 002_..., 003_...
+│   ├── migrations/            # migrations 002_..., 003_...
 │   └── repository.py
 ├── lessons/                 # 9 JSON lessons
-├── static/                  # CSS, JS, SVG/PNG cards and credits
+├── static/                  # CSS, JS, music, SVG/PNG cards and credits
 ├── templates/
 ├── tests/                   # pytest suite
 ├── vendor/fc-solve/         # Windows binary + MIT/Expat license
@@ -247,7 +254,7 @@ docs/         screenshots, benchmarks and illustrated manual
 engine/       cards, state, rules and deal generator
 lessons/      nine JSON lessons
 solver/       Python solver, fc-solve adapter and difficulty
-static/       CSS, JS, cards and web assets
+static/       CSS, JS, music, cards and web assets
 templates/    Flask HTML pages
 tests/        pytest suite
 tools/        import, calibration, benchmarks and reclassification
@@ -480,8 +487,8 @@ The schema is versioned by `PRAGMA user_version`. The baseline version is
 **1** (`db/schema.sql`). The migrator `db/migrator.py` is run by
 `Database.init_schema()` when the application starts.
 
-- Future migrations go in `db/migrations/` and are named
-  `002_description.sql`, `003_description.sql`, etc.
+- Migrations are in `db/migrations/` and are named `002_description.sql`,
+  `003_description.sql`, etc.
 - Each file is applied in **its own transaction**, with `PRAGMA user_version`
   updated in the same transaction.
 - A migration file must not contain `BEGIN` or `COMMIT`.
@@ -493,13 +500,13 @@ The schema is versioned by `PRAGMA user_version`. The baseline version is
   `deal_key` (source + Microsoft number or seed). Existing deals, games,
   moves and statistics are not modified.
 
-As of today, the current schema is version **1**: `db/migrations/` contains
-the procedure and will receive `002_...` files in the next evolution.
+The current schema is version **2**. `002_saved_game_and_won_deals.sql` adds
+the saved game and marks the deals already won.
 
 ### Adding a migration
 
 1. Create the next file in `db/migrations/`, for example
-   `002_add_example_column.sql`:
+   `003_add_example_column.sql`:
 
    ```sql
    ALTER TABLE deals ADD COLUMN example TEXT;
@@ -538,6 +545,10 @@ The detailed conventions are also in `db/migrations/README.md`.
 | GET | `/api/solution/<deal_id>` | Explained solution for a deal |
 | GET | `/api/solution?game_id=...` | Explained solution for the current position |
 | POST | `/api/undo`, `/api/redo`, `/api/restart`, `/api/last-safe` | Session history |
+| GET | `/api/game/current` | Game to resume at launch, if any |
+| GET/POST | `/api/settings` | Player preferences |
+| POST | `/api/settings/reset` | Default preferences |
+| POST | `/api/progress/reset` | Erase games, statistics and lessons |
 | GET | `/api/stats` | Dashboard |
 | GET | `/api/lessons` | Learning path and progress |
 | POST | `/api/lessons/<id>/submit` | Quiz grading and unlocking |
@@ -605,8 +616,8 @@ it never decides moves.
 ## Data and privacy
 
 Everything is local: SQLite, SVG/PNG card files, C solver. No network call is
-made if AI narration is disabled. Interface preferences are also stored in
-`localStorage`. In desktop mode, the database, logs and WebView storage are
+made if AI narration is disabled. Interface preferences and the game in
+progress are stored in the database. In desktop mode, the database, logs and WebView storage are
 grouped in `%APPDATA%\FreeCellCoach`; browser mode keeps its data in `data/`.
 
 ---
@@ -647,4 +658,8 @@ python tools/import_cards.py --source-dir /path/to/SVGCards
   [LICENSE](LICENSE) file.
 - **Freecell Solver** (`vendor/fc-solve/`) is distributed under the MIT/Expat
   license; see `vendor/fc-solve/COPYING` and `vendor/fc-solve/AUTHORS`.
+- The licenses of all the components bundled in the Windows version are in
+  [THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt).
+- The music (`static/audio/`) is original, composed by Claude for Solvable
+  Klondike, and is under the MIT license of the project.
 - The cards are documented above and in `static/cards/CREDITS.md`.
