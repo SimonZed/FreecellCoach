@@ -1,5 +1,5 @@
--- Schéma SQLite de FreeCell Coach.
--- Toutes les dates sont stockées en ISO-8601 UTC.
+-- SQLite schema of FreeCell Coach: deals, games, moves, lessons and settings.
+-- All dates are stored in ISO-8601 UTC.
 
 CREATE TABLE IF NOT EXISTS deals (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,5 +72,5 @@ CREATE TABLE IF NOT EXISTS settings (
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Version 1 du schéma. Les migrations suivantes vivent dans db/migrations/.
+-- Version 1 of the schema. Later migrations are in db/migrations/.
 PRAGMA user_version = 1;

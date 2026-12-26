@@ -146,7 +146,7 @@
           number(3, "Under the cards: your moves, your playing time, the hints you used, your errors and the Check. Next to them are the game buttons, with a second New deal button."),
           number(4, "The Deal panel: how hard the deal is, how many moves its known solution has, how few free cells it can be won with, and where it comes from."),
           number(5, "The coach panel, with three tabs: Coach, Analysis and Journal."),
-          text("Lower down are a short memo, the keyboard keys and the number of deals ready to play. If you do not see them, turn the wheel of the mouse."),
+          text("At the bottom are a short memo and the number of deals ready to play. The game always fits in the window: make the window bigger to get bigger cards."),
         ]],
         ["Moving cards with the mouse", [
           text("Use the left button of the mouse. There are three ways to move a card. Use the one you like best."),

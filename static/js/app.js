@@ -5,7 +5,8 @@
    At launch it resumes the saved game, or deals a new one. It also runs the
    settings (applied at once, saved on the server), the two resets, the
    questions asked before Restart and Abandon, the lessons and the statistics.
-   The music is in music.js and the tutorial in tutorial.js.
+   The music is in music.js, the tutorial in tutorial.js and the size of the
+   cards and panels in layout.js.
    ========================================================================= */
 (() => {
   "use strict";
@@ -78,6 +79,7 @@
     applyTexts();
     usePrefs(window.FC_PREFS);
     applyPrefs();
+    FCLayout.start();
     bindEvents();
     if (window.FC_BOOT?.pool_enabled) {
       setInterval(refreshPool, 20000);
@@ -116,6 +118,7 @@
       "modal-root", "last-move-block", "last-move-badge", "last-move-text", "last-move-labels",
       "coach-check", "check-dot", "check-text", "tab-coach", "tab-analysis", "tab-journal",
     ].forEach((id) => { refs[id.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = $(id); });
+    refs.sidebar = document.querySelector(".sidebar");
   }
 
   function applyTexts() {
@@ -274,6 +277,7 @@
   }
 
   function applyGame(data) {
+    if (state.game?.game_id !== data.game_id) FCLayout.reset();
     state.game = data;
     state.selected = null;
     state.hint = null;
@@ -349,7 +353,7 @@
     refs.difficultyMeta.textContent = difficulty.score != null ? `${Math.round(difficulty.score)} / 100` : "";
     refs.dealSolutionLength.textContent = deal.solution_length != null ? `${deal.solution_length} moves` : "—";
     refs.dealMinCells.textContent = deal.min_freecells != null ? `${deal.min_freecells}` : "—";
-    refs.dealSource.textContent = (deal.source_label || (deal.source === "ms" ? "Microsoft" : deal.source === "random" ? "Random" : "Pool")) + (cells !== 4 ? ` · ${cells} cell.` : "");
+    refs.dealSource.textContent = (deal.source_label || (deal.source === "ms" ? "Microsoft" : deal.source === "random" ? "Random" : "Pool")) + (cells !== 4 ? ` · ${cells} cell${cells === 1 ? "" : "s"}` : "");
   }
 
   function renderMetrics(snapshot = null) {
@@ -461,6 +465,7 @@
       });
       refs.board.appendChild(columnEl);
     });
+    FCLayout.columns();
 
     applyHighlights();
     renderMetrics(boardState);
@@ -856,6 +861,7 @@
 
   function renderSummary() {
     const summary = state.game?.summary;
+    refs.sidebar.classList.toggle("game-over", Boolean(summary));
     if (!summary) {
       refs.summaryPanel.hidden = true;
       return;
@@ -869,7 +875,7 @@
       ["Most costly move", moments.worst],
       ["Turning point", moments.turning],
     ].filter(([, moment]) => moment).map(([label, moment]) => `
-      <div class="summary-moment"><b>${esc(label)} :</b> ${esc(moment.text || "")}</div>
+      <div class="summary-moment"><b>${esc(label)}:</b> ${esc(moment.text || "")}</div>
     `).join("");
     refs.summaryContent.innerHTML = `
       <div class="summary-hero">
@@ -1369,6 +1375,7 @@
     });
     modal.querySelector(".modal-close").addEventListener("click", closeModal);
     if (onMount) onMount(modal);
+    FCLayout.modal(modal);
     return modal;
   }
 

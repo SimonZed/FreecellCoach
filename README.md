@@ -169,6 +169,8 @@ are also in `vendor/fc-solve/README.md`.
 - **Position import**: paste a `state_text` or a `position_code`, check
   solvability, then play a free game. The "Copy position" button in the
   Analysis tab makes sharing easy.
+- **Always fully visible**: the page never scrolls; cards and panels adapt to
+  the size of the window.
 - **Illustrated tutorial**: the rules, then the coach and the tools.
 - **Music**: five original tunes, with an on/off switch.
 - **Game resumed at launch**: the game in progress is saved after each move.

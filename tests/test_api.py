@@ -144,7 +144,7 @@ def test_replay_entire_stored_solution(client, prepared_deal) -> None:
     game_id = data["game_id"]
     for index, move in enumerate(solution):
         response = client.post("/api/move", json={"game_id": game_id, "move": move})
-        assert response.status_code == 200, f"Coup {index + 1}: {response.get_data(as_text=True)}"
+        assert response.status_code == 200, f"Move {index + 1}: {response.get_data(as_text=True)}"
         data = response.get_json()
     assert data["finished"] == "won", data.get("message")
     assert data["summary"]["result"] == "won"

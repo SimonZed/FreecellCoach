@@ -159,7 +159,11 @@ Here is the main screen as it appears during a game.
 | Coach panel | Three tabs: **Coach** (game plan, hints), **Analysis** (detailed reading of the position) and **Journal** (history of your moves). |
 | Player's memo | The three most important reflexes and the keyboard shortcuts. |
 
-Further down in the right-hand column (scroll with the mouse wheel), the **Verified deal pool** shows how many ready-to-play deals are available for each level:
+**The whole game always fits in the window.** Make the window bigger and the cards grow; make it smaller and everything shrinks. In a low window, the memo is reduced to one line and the coach panel to the essentials.
+
+> 💡 **Tip:** for the largest cards, click the **square** in the top right corner of the window (Maximize).
+
+At the bottom of the right-hand column, the **Verified deal pool** shows how many ready-to-play deals are available for each level (in a low window, only the total is shown):
 
 ![The verified deal pool, one bar per level](images/26_reservoir.png)
 
@@ -787,7 +791,7 @@ No. Everything stays on your computer. (Only one advanced option, AI narration, 
 | Click a card, then click a destination | Move the card |
 | Drag and drop | Move the card or the sequence |
 | Double-click a card | Automatically play the best move for that card |
-| Mouse wheel | Scroll the screen |
+| Mouse wheel | Scroll a long list, such as the journal or the lessons |
 
 ### Where can a card go?
 

@@ -111,7 +111,12 @@
         <section class="panel memo-panel" aria-label="Player's memo">
           <div class="section-head">
             <h2>Player's memo</h2>
-            <span class="section-note">Three habits that change everything</span>
+            <div class="shortcut-row">
+              <span><kbd>Ctrl</kbd> + <kbd>Z</kbd> undo</span>
+              <span><kbd>Ctrl</kbd> + <kbd>Y</kbd> redo</span>
+              <span><kbd>H</kbd> hint</span>
+              <span><kbd>N</kbd> new deal</span>
+            </div>
           </div>
           <div class="memo-grid">
             <div class="memo-item">
@@ -126,12 +131,6 @@
               <span class="memo-num">3</span>
               <div><strong>Empty before you fill</strong><p>An empty column is worth more than two cells: it doubles your supermoves.</p></div>
             </div>
-          </div>
-          <div class="shortcut-row">
-            <span><kbd>Ctrl</kbd> + <kbd>Z</kbd> undo</span>
-            <span><kbd>Ctrl</kbd> + <kbd>Y</kbd> redo</span>
-            <span><kbd>H</kbd> hint</span>
-            <span><kbd>N</kbd> new deal</span>
           </div>
         </section>
       </section>
@@ -266,6 +265,7 @@
   </script>
   <script src="{{ url_for('static', filename='js/music.js') }}"></script>
   <script src="{{ url_for('static', filename='js/tutorial.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/layout.js') }}"></script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 </html>

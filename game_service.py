@@ -40,7 +40,7 @@ from engine.rules import (
 from engine.state import State
 from saved_game import SavedGameError, pack_session, saved_deal_id, unpack_session
 from solver import SolveResult, solve
-from solver.difficulty import state_with_freecells
+from solver.difficulty import LEVEL_DESCRIPTIONS, LEVEL_NAMES, state_with_freecells
 from workers.deal_pool import DealPool
 
 logger = logging.getLogger("freecell_coach.game")
@@ -797,7 +797,7 @@ class GameService:
     def deal_solution(self, deal_id: int) -> dict[str, Any]:
         row = self.db.get_deal(deal_id)
         if row is None:
-            raise ApiError("Donne introuvable.", 404)
+            raise ApiError("Deal not found.", 404)
         state = State.from_text(row["initial_state"])
         moves = self._stored_solution(row)
         if not moves:
@@ -1175,6 +1175,28 @@ class GameService:
         else:
             label = f"Random deal (seed {row.get('seed')})"
             source_label = "Random"
+        # Deals stored by an older version carry texts written by that version, some
+        # in French: always show the current ones.
+        level = min(5, max(1, int(row.get("level") or 1)))
+        if imported:
+            difficulty = {
+                **difficulty,
+                "label": "Imported (uncertain)" if uncertain_import else "Imported",
+                "description": (
+                    "Imported position, solvability not proven within the time limit."
+                    if uncertain_import
+                    else "Imported position, verified by the solver."
+                ),
+            }
+        else:
+            difficulty = {
+                **difficulty,
+                "label": LEVEL_NAMES[level],
+                "description": LEVEL_DESCRIPTIONS[level],
+            }
+        # Not displayed, and possibly in the language of the older version.
+        difficulty.pop("rationale", None)
+        difficulty.pop("message", None)
         cells = session.state.freecell_capacity
         return {
             "id": row.get("id"),

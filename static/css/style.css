@@ -1,7 +1,8 @@
 /* =========================================================================
    FreeCell Coach — the only style sheet.
    Felt and paper palette, light and dark themes, layout of the board, the
-   coach panel, the windows, the settings and the tutorial.
+   coach panel, the windows, the settings and the tutorial. The page never
+   scrolls: see the "Fit" section and layout.js.
    ========================================================================= */
 
 :root {
@@ -28,9 +29,6 @@
   --shadow-card: 0 7px 18px rgba(4, 12, 9, 0.32);
   --radius: 20px;
   --radius-sm: 12px;
-  --card-w: clamp(38px, 7.5vw, 96px);
-  --card-h: calc(var(--card-w) * 1.5);
-  --stack-offset: calc(var(--card-h) * 0.19);
   --board-gap: clamp(4px, 0.7vw, 10px);
   --font-ui: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-display: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
@@ -56,7 +54,7 @@ html[data-theme="dark"] {
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html, body { min-height: 100%; }
+html, body { height: 100%; overflow: hidden; }
 
 body {
   margin: 0;
@@ -78,9 +76,13 @@ button { color: inherit; }
 a { color: inherit; }
 
 .app-shell {
-  max-width: 1560px;
+  position: fixed;
+  inset: 0;
+  max-width: 2000px;
   margin: 0 auto;
-  padding: 18px clamp(10px, 2vw, 28px) 30px;
+  padding: 14px 24px 20px;
+  display: flex;
+  flex-direction: column;
 }
 
 /* ---------------------------------------------------------------- Topbar */
@@ -88,8 +90,9 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   gap: 18px;
-  min-height: 58px;
-  margin-bottom: 18px;
+  flex: 0 0 auto;
+  min-height: 52px;
+  margin-bottom: 14px;
   color: #f5efe2;
 }
 
@@ -134,8 +137,8 @@ a { color: inherit; }
 }
 
 .chip {
-  display: inline-flex;
-  align-items: center;
+  display: block;
+  min-width: 0;
   max-width: 360px;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -152,6 +155,7 @@ a { color: inherit; }
   border: 1px solid rgba(239, 217, 167, 0.22);
 }
 .chip-level {
+  flex: 0 0 auto;
   color: #2c2414;
   background: linear-gradient(120deg, #e6c98b, #c99a45);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -160,24 +164,40 @@ a { color: inherit; }
 .topbar-actions {
   margin-left: auto;
   display: flex;
+  flex: 0 0 auto;
   gap: 6px;
-  flex-wrap: wrap;
   justify-content: flex-end;
 }
 
 /* ---------------------------------------------------------------- Layout */
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 364px;
-  gap: 18px;
-  align-items: start;
+  flex: 1 1 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(310px, var(--side, 25%), 460px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
 }
 
-.board-column { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
-.sidebar { min-width: 0; display: flex; flex-direction: column; gap: 14px; }
+.board-column { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.board-column > * { flex: 0 0 auto; }
+/* A banner or the walkthrough bar takes the place of the memo. */
+.board-column:has(> .check-banner:not([hidden]), > .demo-bar:not([hidden])) > .memo-panel { display: none; }
+.sidebar { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 14px; }
+.sidebar > * { flex: 0 0 auto; }
+.sidebar > .coach-panel { flex-grow: 1; }
+/* The journal has no length limit: its list scrolls inside the panel. */
+.sidebar > .coach-panel:has(#tab-journal.active) { flex: 1 1 0; min-height: 160px; display: flex; flex-direction: column; }
+#tab-journal.active { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 
 /* ---------------------------------------------------------------- Board */
+.board-column > .board-panel { flex: 1 1 0; min-height: 0; overflow: hidden; }
 .board-panel {
+  --card-w: 60px;
+  --card-h: calc(var(--card-w) * 1.5);
+  --stack-offset: calc(var(--card-h) * 0.185);
+  display: flex;
+  flex-direction: column;
   border-radius: 24px;
   border: 1px solid rgba(239, 217, 167, 0.22);
   background:
@@ -293,13 +313,13 @@ a { color: inherit; }
   display: grid;
   grid-template-columns: repeat(8, minmax(0, 1fr));
   gap: var(--board-gap);
-  align-items: start;
-  min-height: calc(var(--card-h) + 12 * var(--stack-offset) + 12px);
+  flex: 1 1 0;
+  min-height: 0;
 }
 
 .column {
   position: relative;
-  min-height: calc(var(--card-h) + 12 * var(--stack-offset) + 8px);
+  min-height: 0;
   border-radius: calc(var(--card-w) * 0.12);
   transition: background 0.18s ease, box-shadow 0.18s ease;
 }
@@ -717,9 +737,6 @@ a { color: inherit; }
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 10.5px;
 }
@@ -841,7 +858,7 @@ a { color: inherit; }
 .analysis-empty { color: var(--muted); font-size: 12px; padding: 5px 2px; }
 
 /* ---------------------------------------------------------------- Journal */
-.journal-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 5px; max-height: 320px; overflow: auto; }
+.journal-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 5px; flex: 1 1 0; min-height: 0; overflow: auto; }
 .journal-item {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr) auto;
@@ -922,7 +939,7 @@ a { color: inherit; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 .modal {
   width: min(760px, 100%);
-  max-height: min(88vh, 900px);
+  max-height: min(100%, 900px);
   display: flex;
   flex-direction: column;
   background: var(--paper-2);
@@ -1318,65 +1335,68 @@ body.is-busy .board-panel { opacity: 0.78; pointer-events: none; }
 .error-card h1 { margin: 4px 0 8px; font-family: var(--font-display); font-size: 27px; }
 .error-card p { color: var(--muted); }
 
-/* ---------------------------------------------------------------- Responsive */
-@media (max-width: 1240px) {
-  .layout { grid-template-columns: minmax(0, 1fr) 334px; }
-  :root { --card-w: clamp(38px, 6.7vw, 88px); }
-}
-@media (max-width: 1020px) {
-  .layout { grid-template-columns: 1fr; }
-  .sidebar { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
-  .deal-summary, .coach-panel { grid-column: span 1; }
-  .summary-panel, .pool-panel { grid-column: span 2; }
-  .pool-panel { order: 4; }
-  .coach-panel { min-height: 100%; }
-  :root { --card-w: clamp(48px, 9.3vw, 96px); }
-}
-@media (max-width: 760px) {
-  .app-shell { padding-top: 10px; }
-  .topbar { flex-wrap: wrap; gap: 10px; }
-  .topbar-deal { order: 3; width: 100%; margin-left: 0; }
-  .topbar-actions { order: 2; margin-left: auto; }
-  .topbar-actions .btn { padding: 7px 9px; font-size: 11.5px; }
-  .brand-name { font-size: 18px; }
-  .brand-mark { width: 36px; height: 36px; }
-  .board-panel { border-radius: 18px; padding: 10px; }
-  .table-top { gap: 10px; }
-  .zone-head { font-size: 9px; }
-  :root { --card-w: clamp(36px, 9.1vw, 64px); }
-  .board { min-height: calc(var(--card-h) + 12 * var(--stack-offset) + 12px); }
-  .board-footer { gap: 10px; }
-  .session-metrics { width: 100%; }
-  .metric { flex: 1; min-width: 0; }
-  .controls { margin-left: 0; width: 100%; justify-content: flex-start; }
-  .btn .btn-text { display: none; }
-  .controls .btn { padding: 8px 10px; }
-  .sidebar { grid-template-columns: 1fr; }
-  .deal-summary, .coach-panel, .summary-panel, .pool-panel { grid-column: span 1; }
-  .memo-grid { grid-template-columns: 1fr; }
-  .level-grid { grid-template-columns: repeat(3, 1fr); }
-  .stats-grid { grid-template-columns: 1fr 1fr; }
-  .form-row { grid-template-columns: 1fr; }
-  .modal-head, .modal-body, .modal-foot, .modal-tabs { padding-left: 14px; padding-right: 14px; }
-  .demo-bar { flex-wrap: wrap; }
-  .demo-info { width: 100%; }
-  .demo-controls { margin-left: 0; }
-  .check-banner { flex-wrap: wrap; }
-  .check-banner .btn { margin-left: 44px; }
-}
-@media (max-width: 430px) {
-  :root { --card-w: 9.2vw; --board-gap: 3px; }
-  .freecells, .foundations { grid-template-columns: repeat(4, var(--card-w)); gap: 3px; }
-  .board { gap: 3px; }
-  .session-metrics { gap: 4px; }
-  .metric { padding: 5px 6px; }
-  .metric-label { font-size: 8px; }
-  .metric strong { font-size: 12px; }
-  .controls { gap: 4px; }
-  .controls .btn { padding: 7px 8px; }
-  .level-orb { width: 46px; height: 46px; }
-  .deal-summary h1 { font-size: 18px; }
-}
+/* ---------------------------------------------------------------- Fit
+   The page never scrolls: layout.js sets the scale of the page, --card-w,
+   --stack-offset and data-density. */
+.short-page { padding-top: 10px; padding-bottom: 12px; }
+.short-page .topbar { min-height: 44px; margin-bottom: 10px; }
+.short-page .brand-mark { width: 36px; height: 36px; font-size: 20px; }
+.short-page .brand-name { font-size: 18px; }
+.short-page .board-panel { padding: 12px 14px; }
+.short-page .board-column { gap: 9px; }
+.short-page .board-footer { margin-top: 8px; padding-top: 9px; gap: 8px 12px; }
+.short-page .metric { padding: 4px 9px; min-width: 56px; }
+.short-page .controls .btn { padding: 6px 9px; gap: 5px; font-size: 12px; }
+/* The same button is at the top of the page. */
+.short-page .controls [data-action="new-deal"] { display: none; }
+.short-page .memo-panel { padding: 7px 14px; border-radius: 13px; }
+.short-page .memo-panel .section-head { display: none; }
+.short-page .memo-item { align-items: center; }
+.short-page .memo-item p { display: none; }
+.short-page .memo-num { width: 19px; height: 19px; font-size: 11px; }
+
+.sidebar[data-density="1"], .sidebar[data-density="2"], .sidebar[data-density="3"] { gap: 10px; }
+.sidebar[data-density="1"] .panel, .sidebar[data-density="2"] .panel, .sidebar[data-density="3"] .panel { padding: 12px 15px; }
+.sidebar[data-density="1"] .plan-list, .sidebar[data-density="2"] .plan-list { gap: 5px; }
+.sidebar[data-density="1"] .plan-item { padding: 5px 8px; }
+.sidebar[data-density="1"] .hint-block, .sidebar[data-density="2"] .hint-block { margin-top: 11px; padding-top: 10px; }
+.sidebar[data-density="1"] .tabs { margin-bottom: 10px; }
+.sidebar[data-density="1"] .analysis-row { padding: 4px 9px; }
+
+.sidebar[data-density="2"] .deal-meta, .sidebar[data-density="3"] .deal-meta { margin-top: 7px; padding-top: 7px; }
+.sidebar[data-density="2"] .difficulty-row, .sidebar[data-density="3"] .difficulty-row { margin-top: 7px; }
+.sidebar[data-density="2"] .deal-summary h1, .sidebar[data-density="3"] .deal-summary h1 { font-size: 17px; }
+.sidebar[data-density="2"] .level-orb, .sidebar[data-density="3"] .level-orb { width: 42px; height: 42px; }
+.sidebar[data-density="2"] .level-orb span, .sidebar[data-density="3"] .level-orb span { font-size: 18px; }
+.sidebar[data-density="2"] .tabs, .sidebar[data-density="3"] .tabs { margin-bottom: 8px; padding: 3px; }
+.sidebar[data-density="2"] .tab, .sidebar[data-density="3"] .tab { padding: 4px; }
+.sidebar[data-density="2"] .plan-item, .sidebar[data-density="3"] .plan-item { padding: 3px 8px; font-size: 12px; line-height: 1.3; }
+.sidebar[data-density="2"] .hint-output, .sidebar[data-density="3"] .hint-output { min-height: 40px; padding: 7px 10px; margin-top: 7px; line-height: 1.35; }
+.sidebar[data-density="2"] .last-move-block, .sidebar[data-density="3"] .last-move-block { margin-top: 9px; padding: 7px 10px; }
+.sidebar[data-density="2"] .coach-check, .sidebar[data-density="3"] .coach-check { margin-top: 8px; padding-top: 7px; }
+.sidebar[data-density="2"] .pool-bars, .sidebar[data-density="3"] .pool-bars { display: none; }
+.sidebar[data-density="2"] .pool-head, .sidebar[data-density="3"] .pool-head { margin-bottom: 0; }
+.sidebar[data-density="2"] .pool-panel, .sidebar[data-density="3"] .pool-panel { padding: 7px 15px; }
+.sidebar[data-density="2"] .analysis-content, .sidebar[data-density="3"] .analysis-content { gap: 7px; }
+.sidebar[data-density="2"] .analysis-row, .sidebar[data-density="3"] .analysis-row { padding: 2px 9px; font-size: 11.5px; }
+.sidebar[data-density="2"] .analysis-group h3, .sidebar[data-density="3"] .analysis-group h3 { padding: 3px 9px; }
+
+.sidebar[data-density="3"] { gap: 7px; }
+.sidebar[data-density="3"] .deal-summary .eyebrow, .sidebar[data-density="3"] .deal-subtitle { display: none; }
+.sidebar[data-density="3"] .difficulty-row { margin: -14px 54px 0 0; }
+.sidebar[data-density="3"] .plan-list { gap: 3px; }
+.sidebar[data-density="3"] .section-head { margin-bottom: 5px; }
+.sidebar[data-density="3"] .hint-block { margin-top: 8px; padding-top: 7px; }
+.sidebar[data-density="3"] .btn-hint { padding: 5px 8px; }
+
+/* Once the game is over, the summary takes the place of the plan and hints. */
+.sidebar.game-over #tab-coach > .section-head,
+.sidebar.game-over #plan-list,
+.sidebar.game-over .hint-block,
+.sidebar.game-over .coach-check { display: none; }
+.sidebar.game-over > .coach-panel:has(#tab-coach.active) { flex-grow: 0; }
+.sidebar.game-over > .summary-panel { flex-grow: 1; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }

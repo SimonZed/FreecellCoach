@@ -16,6 +16,9 @@
   progress" (games, statistics and lessons).
 - Fixed the Solution button, which could fail after a hint, and hints that could
   point to the wrong free cell or column.
+- The whole game is always visible, whatever the size of the window: the page no
+  longer scrolls, and the cards and the coach panel adapt to the room available.
+- Deals saved by a version older than 1.1.1 no longer show French texts.
 - Added `THIRD-PARTY-LICENSES.txt` with the licenses of the bundled components.
   The Windows build stops if this file is missing.
 - The Windows build no longer includes unused packages found on the build

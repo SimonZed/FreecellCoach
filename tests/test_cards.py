@@ -115,7 +115,7 @@ def test_all_card_assets_load_without_404(client) -> None:
 def test_css_uses_two_by_three_cards() -> None:
     css = (ROOT / "static" / "css" / "style.css").read_text(encoding="utf-8")
     assert "--card-h: calc(var(--card-w) * 1.5)" in css
-    assert "--stack-offset: calc(var(--card-h) * 0.19)" in css
+    assert "--stack-offset: calc(var(--card-h) * 0.185)" in css
     assert "12 * var(--stack-offset)" in css
     assert "height: 40.5px" in css
     assert ".foundation-slot > img" in css
