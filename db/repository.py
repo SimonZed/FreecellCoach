@@ -20,6 +20,24 @@ from db.migrator import migrate
 
 logger = logging.getLogger("freecell_coach.db")
 
+_SEED_COLUMNS = (
+    "deal_key",
+    "source",
+    "number",
+    "seed",
+    "level",
+    "difficulty_score",
+    "min_freecells",
+    "initial_state",
+    "solution",
+    "solver_stats",
+    "solution_length",
+    "in_pool",
+    "used_count",
+    "last_used_at",
+    "created_at",
+)
+
 
 def utc_now() -> str:
     """ISO-8601 UTC timestamp."""
@@ -65,7 +83,9 @@ class Database:
             connection.execute("PRAGMA journal_mode = WAL")
             connection.execute(
                 "UPDATE games SET result = 'abandoned', ended_at = ? "
-                "WHERE ended_at IS NULL AND result IS NULL",
+                "WHERE ended_at IS NULL AND result IS NULL "
+                # The saved game is still in progress: it is resumed later.
+                "AND id NOT IN (SELECT game_id FROM saved_game)",
                 (utc_now(),),
             )
 
@@ -74,32 +94,31 @@ class Database:
 
         The unique key is ``deal_key`` (source plus Microsoft number or seed).
         Existing deals, games, moves, statistics and preferences are never
-        modified.
+        modified: a deal won earlier therefore stays out of the pool.
         """
+        rows = self._read_seed(seed_path)
+        if not rows:
+            return 0
+        with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                inserted = self._insert_seed(connection, rows)
+                connection.execute("COMMIT")
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+        if inserted:
+            logger.info("%s seed deal(s) added to the pool.", inserted)
+        return inserted
+
+    def _read_seed(self, seed_path: Path | str) -> list[sqlite3.Row]:
+        """Deals of the seed database, or an empty list if it is unusable."""
         seed = Path(seed_path)
         if not seed.is_file():
             logger.warning("Seed database missing: %s", seed)
-            return 0
+            return []
         if seed.resolve() == self.path.resolve():
-            return 0
-
-        columns = (
-            "deal_key",
-            "source",
-            "number",
-            "seed",
-            "level",
-            "difficulty_score",
-            "min_freecells",
-            "initial_state",
-            "solution",
-            "solver_stats",
-            "solution_length",
-            "in_pool",
-            "used_count",
-            "last_used_at",
-            "created_at",
-        )
+            return []
         try:
             source = sqlite3.connect(
                 f"{seed.resolve().as_uri()}?mode=ro",
@@ -109,38 +128,92 @@ class Database:
             source.row_factory = sqlite3.Row
         except sqlite3.Error as exc:
             logger.warning("Unreadable seed database (%s): %s", seed, exc)
-            return 0
+            return []
 
         try:
-            try:
-                rows = source.execute(
-                    f"SELECT {', '.join(columns)} FROM deals"
-                ).fetchall()
-            except sqlite3.Error as exc:
-                logger.warning("deals table missing from seed database %s: %s", seed, exc)
-                return 0
+            return source.execute(f"SELECT {', '.join(_SEED_COLUMNS)} FROM deals").fetchall()
+        except sqlite3.Error as exc:
+            logger.warning("deals table missing from seed database %s: %s", seed, exc)
+            return []
         finally:
             source.close()
 
+    @staticmethod
+    def _insert_seed(connection: sqlite3.Connection, rows: list[sqlite3.Row]) -> int:
+        """Insert the missing deals inside the caller's transaction."""
         inserted = 0
-        placeholders = ", ".join("?" for _ in columns)
+        placeholders = ", ".join("?" for _ in _SEED_COLUMNS)
+        for row in rows:
+            cursor = connection.execute(
+                f"INSERT OR IGNORE INTO deals ({', '.join(_SEED_COLUMNS)}) "
+                f"VALUES ({placeholders})",
+                tuple(row[column] for column in _SEED_COLUMNS),
+            )
+            inserted += int(cursor.rowcount or 0)
+        return inserted
+
+    # ------------------------------------------------------------------
+    # Reset
+    # ------------------------------------------------------------------
+    def reset_progress(self, seed_path: Path | str) -> int:
+        """Erase all progress and return to the starter deals.
+
+        Games, moves, statistics, won deals, the saved game and the lessons
+        progress are deleted in one transaction. Settings are not touched.
+        Nothing is erased if the starter deals cannot be read. Returns the
+        number of starter deals.
+        """
+        rows = self._read_seed(seed_path)
+        if not rows:
+            raise RuntimeError("The starter deals could not be read; nothing was erased.")
         with self.connect() as connection:
             connection.execute("BEGIN IMMEDIATE")
             try:
-                for row in rows:
-                    cursor = connection.execute(
-                        f"INSERT OR IGNORE INTO deals ({', '.join(columns)}) "
-                        f"VALUES ({placeholders})",
-                        tuple(row[column] for column in columns),
-                    )
-                    inserted += int(cursor.rowcount or 0)
+                for table in ("saved_game", "moves", "games", "progress", "deals"):
+                    connection.execute(f"DELETE FROM {table}")
+                inserted = self._insert_seed(connection, rows)
                 connection.execute("COMMIT")
             except Exception:
                 connection.execute("ROLLBACK")
                 raise
-        if inserted:
-            logger.info("%s seed deal(s) added to the pool.", inserted)
+        logger.info("Progress erased; the pool is back to %s starter deals.", inserted)
         return inserted
+
+    # ------------------------------------------------------------------
+    # Game in progress
+    # ------------------------------------------------------------------
+    def save_game(self, game_id: int, data: str) -> None:
+        """Keep the game in progress (a single one at a time)."""
+        with self.connect() as connection:
+            connection.execute(
+                "INSERT INTO saved_game (id, game_id, data, saved_at) VALUES (1, ?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET game_id = excluded.game_id, "
+                "data = excluded.data, saved_at = excluded.saved_at",
+                (game_id, data, utc_now()),
+            )
+
+    def load_saved_game(self) -> dict[str, Any] | None:
+        with self.connect() as connection:
+            row = connection.execute("SELECT game_id, data FROM saved_game").fetchone()
+            return dict(row) if row else None
+
+    def discard_saved_game(self) -> None:
+        """Set aside an unusable saved game and close it as abandoned."""
+        saved = self.load_saved_game()
+        if saved is None:
+            return
+        copy = self.path.with_name("saved_game.bak.json")
+        try:
+            copy.write_text(str(saved["data"]), encoding="utf-8")
+        except OSError as exc:
+            logger.warning("Could not keep a copy of the saved game: %s", exc)
+        with self.connect() as connection:
+            connection.execute("DELETE FROM saved_game")
+            connection.execute(
+                "UPDATE games SET result = 'abandoned', ended_at = ? "
+                "WHERE id = ? AND result IS NULL",
+                (utc_now(), saved["game_id"]),
+            )
 
     # ------------------------------------------------------------------
     # Deals
@@ -177,7 +250,8 @@ class Database:
                 connection.execute(
                     "UPDATE deals SET level = ?, difficulty_score = ?, min_freecells = ?, "
                     "initial_state = ?, solution = ?, solver_stats = ?, solution_length = ?, "
-                    "in_pool = ? WHERE id = ?",
+                    # A won deal never comes back to the pool.
+                    "in_pool = CASE WHEN won_at IS NULL THEN ? ELSE 0 END WHERE id = ?",
                     (
                         level,
                         difficulty_score,
@@ -315,7 +389,9 @@ class Database:
         suggested_level: int | None = None,
         summary: dict[str, Any] | None = None,
     ) -> None:
+        """Close a game. Its save disappears, and a won deal leaves the pool."""
         with self.connect() as connection:
+            connection.execute("BEGIN IMMEDIATE")
             connection.execute(
                 "UPDATE games SET ended_at = ?, result = ?, moves_count = ?, time_seconds = ?, "
                 "hints = ?, full_hints = ?, errors = ?, suggested_level = ?, summary = ? WHERE id = ?",
@@ -332,6 +408,14 @@ class Database:
                     game_id,
                 ),
             )
+            connection.execute("DELETE FROM saved_game WHERE game_id = ?", (game_id,))
+            if result == "won":
+                connection.execute(
+                    "UPDATE deals SET in_pool = 0, won_at = COALESCE(won_at, ?) "
+                    "WHERE id = (SELECT deal_id FROM games WHERE id = ?)",
+                    (utc_now(), game_id),
+                )
+            connection.execute("COMMIT")
 
     def record_move(
         self,

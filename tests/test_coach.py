@@ -9,11 +9,10 @@ from coach.plan import build_plan
 from coach.summary import build_summary
 from engine.cards import Card
 from engine.deals import Deal
-from engine.rules import Move, apply_move
+from engine.rules import Move, apply_move, transpose_moves
 from engine.state import state_from_columns
 import pytest
 
-from game_service import GameService
 from solver import solve
 from solver.fcsolve import available as fcsolve_available
 from solver.solver import SolveResult
@@ -271,19 +270,30 @@ def test_summary_moments() -> None:
     assert summary["errors_by_type"]["CELL_COST"] == 1
 
 
-def test_freecell_indices_are_adapted_to_real_gaps() -> None:
-    state = state_from_columns(
-        [["3C"], [], [], [], [], [], [], []],
-        freecells=[None, "AC", "2D", None],
+def test_solution_is_transposed_to_the_real_position() -> None:
+    """Same cards, but other free cells and other columns than the solver's."""
+    start = state_from_columns(
+        [["3C"], ["7H", "6S"], [], [], [], [], [], []],
+        freecells=["AC", "2D", None, None],
     )
-    source_move = Move("freecell", 0, "column", 0, 1)
-    adapted = GameService._adapt_freecell_move(state, source_move)
-    assert adapted.source_index == 1
-    assert state.freecells[adapted.source_index] == Card.parse("AC")
-
-    destination_move = Move("column", 0, "freecell", 3, 1)
-    adapted_destination = GameService._adapt_freecell_move(state, destination_move)
-    assert adapted_destination.dest_index == 0
+    target = state_from_columns(
+        [["7H", "6S"], [], ["3C"], [], [], [], [], []],
+        freecells=[None, "2D", None, "AC"],
+    )
+    moves = [
+        Move("freecell", 0, "foundation", 0, 1),
+        Move("column", 0, "freecell", 2, 1),
+        Move("column", 1, "column", 0, 2),
+    ]
+    first, second, third = transpose_moves(moves, start, target)
+    assert target.freecells[first.source_index] == Card.parse("AC")
+    assert (second.source_index, second.dest_index) == (2, 0)
+    assert (third.source_index, third.dest_index) == (0, 2)
+    for move in moves:
+        start = apply_move(start, move)
+    for move in (first, second, third):
+        target = apply_move(target, move)
+    assert start.canonical_key() == target.canonical_key()
 
 
 def test_analyzer_detects_buried_low_card() -> None:

@@ -28,7 +28,10 @@ def solve(
 
     The C solver is used first because it is much faster and can prove
     unsolvability. The Python solver remains the portable fallback.
+
+    The moves returned are valid from ``state.compact_freecells()``.
     """
+    state = state.compact_freecells()
     if prefer_fcsolve and fcsolve_available():
         result = solve_with_fcsolve(state, time_limit=time_limit, method=method)
         if result is not None and result.status != "invalid":

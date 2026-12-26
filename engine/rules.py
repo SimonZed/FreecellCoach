@@ -485,6 +485,39 @@ def move_label(state: State, move: Move) -> str:
     return "Move"
 
 
+def transpose_moves(moves: list[Move], start: State, target: State) -> list[Move]:
+    """Rewrite moves valid from ``start`` so that they are valid from ``target``.
+
+    The two positions hold the same cards, but their columns or their free
+    cells may be in a different order: this is what the canonical key ignores.
+    A solution known for one of them would otherwise point at the wrong column
+    or the wrong cell in the other.
+    """
+    if start == target:
+        return list(moves)
+    remaining = list(range(len(target.columns)))
+    column_of: list[int] = []
+    for column in start.columns:
+        index = next(i for i in remaining if target.columns[i] == column)
+        remaining.remove(index)
+        column_of.append(index)
+    result: list[Move] = []
+    for move in moves:
+        source_index, dest_index = move.source_index, move.dest_index
+        if move.source == "column":
+            source_index = column_of[source_index]
+        else:
+            source_index = target.freecells.index(start.freecells[source_index])
+        if move.dest == "column":
+            dest_index = column_of[dest_index]
+        elif move.dest == "freecell":
+            dest_index = target.empty_freecells[0]
+        moved = Move(move.source, source_index, move.dest, dest_index, move.count)
+        start, target = apply_move(start, move), apply_move(target, moved)
+        result.append(moved)
+    return result
+
+
 def is_reverse(previous: Move, current: Move) -> bool:
     """True if ``current`` immediately undoes ``previous``."""
     if previous.source == "column" and previous.dest == "column":
@@ -540,4 +573,5 @@ __all__ = [
     "opposite_suits",
     "play_move",
     "safe_for_foundation",
+    "transpose_moves",
 ]

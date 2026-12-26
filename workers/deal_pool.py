@@ -42,10 +42,14 @@ class DealPool:
     # Lifecycle
     # ------------------------------------------------------------------
     def start(self) -> None:
-        if self._thread and self._thread.is_alive():
+        if self._thread and self._thread.is_alive() and not self._stop.is_set():
             return
-        self._stop.clear()
-        self._thread = threading.Thread(target=self._worker, name="freecell-pool", daemon=True)
+        # Each worker has its own stop signal: one that is still finishing a
+        # long search cannot prevent the next one from starting.
+        self._stop = threading.Event()
+        self._thread = threading.Thread(
+            target=self._worker, args=(self._stop,), name="freecell-pool", daemon=True
+        )
         self._thread.start()
 
     def stop(self) -> None:
@@ -203,22 +207,22 @@ class DealPool:
     # ------------------------------------------------------------------
     # Worker
     # ------------------------------------------------------------------
-    def _worker(self) -> None:
+    def _worker(self, stop: threading.Event) -> None:
         logger.info("Deal worker started (target %s per level).", self.target)
-        while not self._stop.is_set():
+        while not stop.is_set():
             level = self._next_target_level()
             if level is None:
-                self._stop.wait(config.POOL_WORKER_INTERVAL)
+                stop.wait(config.POOL_WORKER_INTERVAL)
                 continue
             try:
                 self.generate_one(target_level=level)
             except Exception as exc:  # pragma: no cover - thread guard
                 self._last_error = f"{type(exc).__name__}: {exc}"
                 logger.exception("Deal worker error")
-                self._stop.wait(config.POOL_WORKER_INTERVAL)
+                stop.wait(config.POOL_WORKER_INTERVAL)
             # Small throttle: the pool fills in the background without
             # monopolizing the CPU or chaining fc-solve subprocesses.
-            self._stop.wait(1.0)
+            stop.wait(1.0)
         logger.info("Deal worker stopped.")
 
     def _next_target_level(self) -> int | None:

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="{{ preferences.theme }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,14 +7,6 @@
   <title>FreeCell Coach — FreeCell training</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml">
-  <script>
-    (function () {
-      try {
-        var prefs = JSON.parse(localStorage.getItem("fc_prefs") || "{}");
-        if (prefs.theme) document.documentElement.dataset.theme = prefs.theme;
-      } catch (e) {}
-    })();
-  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -268,6 +260,7 @@
     window.FC_TEXTS = {{ texts | tojson }};
     window.FC_LESSONS = {{ lessons | tojson }};
     window.FC_BOOT = {{ config | tojson }};
+    window.FC_PREFS = {{ preferences | tojson }};
     window.FC_CARD_FORMATS = {{ card_formats | tojson }};
   </script>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>

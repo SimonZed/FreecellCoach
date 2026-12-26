@@ -14,6 +14,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 import config
@@ -30,8 +31,10 @@ from engine.rules import (
     auto_play_safe,
     describe_move,
     legal_moves,
+    transpose_moves,
 )
 from engine.state import State
+from saved_game import SavedGameError, pack_session, saved_deal_id, unpack_session
 from solver import SolveResult, solve
 from solver.difficulty import state_with_freecells
 from workers.deal_pool import DealPool
@@ -50,10 +53,10 @@ class ApiError(Exception):
 
 @dataclass(slots=True)
 class CachedSolution:
+    """Solution known for a position; its moves are valid from ``start``."""
+
     moves: list[Move]
-    status: str = "solved"
-    message: str = ""
-    saved_at: float = field(default_factory=time.monotonic)
+    start: State
 
 
 @dataclass(slots=True)
@@ -160,6 +163,10 @@ class GameService:
     # Lifecycle
     # ------------------------------------------------------------------
     def shutdown(self) -> None:
+        with self.lock:
+            for session in self.sessions.values():
+                # Keeps the playing time since the last move.
+                self._save(session)
         self.executor.shutdown(wait=False, cancel_futures=True)
 
     def get_session(self, session_id: str) -> GameSession:
@@ -174,6 +181,63 @@ class GameService:
         session = self.get_session(session_id)
         with self.lock:
             return self._payload(session, include_plan=include_plan)
+
+    # ------------------------------------------------------------------
+    # Game in progress: save and resume
+    # ------------------------------------------------------------------
+    def _save(self, session: GameSession) -> None:
+        """Save the game in progress. A failure never blocks the player."""
+        if session.ended or self.sessions.get(session.id) is not session:
+            return
+        try:
+            self.db.save_game(session.db_game_id, pack_session(session))
+        except Exception:
+            logger.exception("The game in progress could not be saved.")
+
+    def current_game(self) -> dict[str, Any] | None:
+        """Game to put on the board at launch or after a page reload.
+
+        Returns None when there is no game in progress. An unusable save is
+        set aside, and the player simply gets a new deal.
+        """
+        with self.lock:
+            for active in self.sessions.values():
+                if not active.ended:
+                    return self._payload(active, include_plan=True)
+            saved = self.db.load_saved_game()
+            if saved is None:
+                return None
+            try:
+                row = self.db.get_deal(saved_deal_id(saved["data"]))
+                if row is None:
+                    raise SavedGameError("its deal no longer exists")
+                session = unpack_session(saved["data"], row)
+                if session.db_game_id != saved["game_id"]:
+                    raise SavedGameError("it belongs to another game")
+            except SavedGameError as exc:
+                logger.warning("Saved game ignored: %s", exc)
+                self.db.discard_saved_game()
+                return None
+            self.sessions[session.id] = session
+            if session.check.get("status") == "pending":
+                self._schedule_check(session)
+            logger.info("Game %s resumed after %s moves.", session.id, len(session.player_moves))
+            return self._payload(session, include_plan=True, message="Game resumed.")
+
+    def reset_progress(self, seed_path: Path | str) -> int:
+        """Erase games, statistics, won deals, lessons progress and the save."""
+        was_running = self.pool.running
+        self.pool.stop()
+        try:
+            with self.lock:
+                count = self.db.reset_progress(seed_path)
+                self.sessions.clear()
+                return count
+        except RuntimeError as exc:
+            raise ApiError(str(exc), 500) from exc
+        finally:
+            if was_running:
+                self.pool.start()
 
     # ------------------------------------------------------------------
     # New game
@@ -380,7 +444,7 @@ class GameService:
         if stored_solution_usable and not auto_start:
             stored = self._stored_solution(row)
             if stored:
-                session.solution_cache[current.canonical_key()] = CachedSolution(stored)
+                session.solution_cache[current.canonical_key()] = CachedSolution(stored, current)
         elif stored_solution_usable:
             # If the initial auto-play only removed leading moves from the
             # stored solution, it can be reused.
@@ -394,7 +458,7 @@ class GameService:
                 for index, move in enumerate(auto_start)
             ):
                 session.solution_cache[current.canonical_key()] = CachedSolution(
-                    stored[len(auto_start) :]
+                    stored[len(auto_start) :], current
                 )
         if session.no_net:
             session.check = {"status": "skipped", "message": "Mode sans filet.", "verdict": None}
@@ -429,6 +493,7 @@ class GameService:
         with self.lock:
             self.sessions[session.id] = session
             self._trim_sessions()
+            self._save(session)
         # If the initial auto-play changed the position and no solution is
         # cached, prepare the solution in the background so the first hint is
         # instant. Do not immediately re-run the solver on an uncertain import:
@@ -491,19 +556,15 @@ class GameService:
 
             previous = session.player_moves[-1]["move"] if session.player_moves else None
             previous_move = Move.from_dict(previous) if previous else None
-            before_key = before.canonical_key()
-            cached_solution = session.solution_cache.get(before_key)
-            expected_move = (
-                self._adapt_freecell_move(before, cached_solution.moves[0])
-                if cached_solution and cached_solution.moves
-                else None
-            )
+            solution = self._known_solution(session, before)
+            expected_move = solution[0] if solution else None
             follows_solution = (
                 expected_move is not None and same_move(before, move, expected_move)
             )
-            following_moves = (
-                list(cached_solution.moves[1:6])
-                if follows_solution and cached_solution is not None
+            # The rest of the solution, valid from the position after the move.
+            rest = (
+                transpose_moves(solution[1:], apply_move(before, expected_move), after_base)
+                if follows_solution
                 else []
             )
             alerts = detect_mistakes(
@@ -519,7 +580,7 @@ class GameService:
                 move,
                 after_base,
                 index=len(session.player_moves),
-                following_moves=following_moves,
+                following_moves=rest[:5],
                 auto=False,
             )
             for alert in alerts:
@@ -554,20 +615,10 @@ class GameService:
             # If the player follows the cached solution exactly, keep the rest
             # of that solution for the next position. This makes subsequent
             # hints instant and avoids a redundant check.
-            if (
-                cached_solution is not None
-                and expected_move is not None
-                and not auto_moves
-                and move == expected_move
-                and len(cached_solution.moves) > 1
-            ):
-                after_key = after.canonical_key()
-                if after_key not in session.solution_cache:
-                    session.solution_cache[after_key] = CachedSolution(
-                        list(cached_solution.moves[1:]),
-                        cached_solution.status,
-                        cached_solution.message,
-                    )
+            if rest and not auto_moves:
+                session.solution_cache.setdefault(
+                    after.canonical_key(), CachedSolution(rest, after)
+                )
             won = session.state.is_won
             if won:
                 self._finish(session, "won")
@@ -575,6 +626,7 @@ class GameService:
                 self._schedule_check(session)
             else:
                 session.check = {"status": "skipped", "message": "Mode sans filet.", "verdict": None}
+            self._save(session)
 
             auto_descriptions = self._describe_auto_moves(after_base, auto_moves)
             return self._payload(
@@ -588,26 +640,12 @@ class GameService:
             )
 
     @staticmethod
-    def _adapt_freecell_move(state: State, move: Move) -> Move:
-        """Adapt solver move indices to the real free cells.
-
-        The solver works on a compacted copy of the free cells. When the
-        session has gaps (for example after an automatic foundation move from
-        a cell), the first move of a hint must be translated to the real slots.
-        """
-        if move.source != "freecell" and move.dest != "freecell":
-            return move
-        occupied = [index for index, card in enumerate(state.freecells) if card is not None]
-        empty = [index for index, card in enumerate(state.freecells) if card is None]
-        source_index = move.source_index
-        dest_index = move.dest_index
-        if move.source == "freecell" and 0 <= move.source_index < len(occupied):
-            source_index = occupied[move.source_index]
-        if move.dest == "freecell" and empty:
-            # Empty cells are interchangeable: target the first one, exactly
-            # like the move list offered to the interface.
-            dest_index = empty[0]
-        return Move(move.source, source_index, move.dest, dest_index, move.count)
+    def _known_solution(session: GameSession, state: State) -> list[Move] | None:
+        """Solution already known for a position, valid from that very position."""
+        cached = session.solution_cache.get(state.canonical_key())
+        if cached is None:
+            return None
+        return transpose_moves(cached.moves, cached.start, state)
 
     @staticmethod
     def _visible_legal_moves(state: State) -> list[Move]:
@@ -664,19 +702,19 @@ class GameService:
                 raise ApiError("This game is over.", 409)
             state = session.state
             key = state.canonical_key()
-            cached = session.solution_cache.get(key)
+            moves = self._known_solution(session, state)
+            cache_hit = moves is not None
         if level not in ("light", "medium", "full"):
             raise ApiError("Unknown hint level.", 422)
 
         result: SolveResult | None = None
-        moves = cached.moves if cached else None
         if moves is None:
             result = solve(state, time_limit=config.HINT_TIME_LIMIT)
             if result.status == "solved":
-                moves = result.solution
+                moves = transpose_moves(result.solution, state.compact_freecells(), state)
                 with self.lock:
                     if session.state.canonical_key() == key:
-                        session.solution_cache[key] = CachedSolution(moves, result.status, result.message)
+                        session.solution_cache[key] = CachedSolution(moves, state)
             else:
                 with self.lock:
                     alert = solvability_alert(result, no_net=session.no_net)
@@ -701,22 +739,22 @@ class GameService:
         with self.lock:
             if session.state.canonical_key() != key:
                 raise ApiError("The position changed while searching for a hint.", 409)
-            adapted_moves = [self._adapt_freecell_move(state, moves[0]), *moves[1:]] if moves else []
-            hint = build_hint(state, adapted_moves, level)
+            hint = build_hint(state, moves, level)
             session.hints += 1
             if level == "full":
                 session.full_hints += 1
+            self._save(session)
             latency_ms = round((time.monotonic() - started) * 1000, 1)
             hint["check"] = dict(session.check)
             hint["hints_used"] = session.hints
             hint["latency_ms"] = latency_ms
-            hint["cache_hit"] = cached is not None
+            hint["cache_hit"] = cache_hit
             hint["verdict"] = "solvable"
             logger.info(
                 "hint game=%s level=%s cache=%s latency=%.1fms",
                 session.id,
                 level,
-                "hit" if cached is not None else "miss",
+                "hit" if cache_hit else "miss",
                 latency_ms,
             )
             return hint
@@ -726,8 +764,7 @@ class GameService:
         with self.lock:
             state = session.state
             key = state.canonical_key()
-            cached = session.solution_cache.get(key)
-        moves = cached.moves if cached else None
+            moves = self._known_solution(session, state)
         source = "cache"
         if moves is None:
             result = solve(state, time_limit=config.HINT_TIME_LIMIT)
@@ -738,20 +775,19 @@ class GameService:
                     "text": result.message,
                     "alert": solvability_alert(result, no_net=session.no_net),
                 }
-            moves = result.solution
+            moves = transpose_moves(result.solution, state.compact_freecells(), state)
             source = "solver"
             with self.lock:
                 if session.state.canonical_key() == key:
-                    session.solution_cache[key] = CachedSolution(moves)
-        compacted = state.compact_freecells()
-        steps = explain_solution(compacted, moves, include_states=True)
+                    session.solution_cache[key] = CachedSolution(moves, state)
+        steps = explain_solution(state, moves, include_states=True)
         return {
             "available": True,
             "status": "solved",
             "source": source,
             "count": len(steps),
             "steps": steps,
-            "state": compacted.to_dict(),
+            "state": state.to_dict(),
         }
 
     def deal_solution(self, deal_id: int) -> dict[str, Any]:
@@ -786,6 +822,7 @@ class GameService:
             snapshot = session.history.pop()
             session.restore(snapshot)
             session.last_safe = session.safe_snapshots.get(session.state.canonical_key())
+            self._save(session)
             return self._payload(session, message="Move undone.", include_plan=True)
 
     def redo(self, session_id: str) -> dict[str, Any]:
@@ -801,6 +838,7 @@ class GameService:
             session.last_safe = session.safe_snapshots.get(session.state.canonical_key())
             if not session.no_net:
                 self._schedule_check(session)
+            self._save(session)
             return self._payload(session, message="Move redone.", include_plan=True)
 
     def restart(self, session_id: str) -> dict[str, Any]:
@@ -829,7 +867,7 @@ class GameService:
             stored = self._stored_solution(session.deal_row)
             if stored and session.state.freecell_capacity == 4:
                 if not auto_start:
-                    session.solution_cache[current.canonical_key()] = CachedSolution(stored)
+                    session.solution_cache[current.canonical_key()] = CachedSolution(stored, current)
                 elif len(stored) >= len(auto_start) and all(
                     stored[index].source == move.source
                     and stored[index].source_index == move.source_index
@@ -839,7 +877,7 @@ class GameService:
                     for index, move in enumerate(auto_start)
                 ):
                     session.solution_cache[current.canonical_key()] = CachedSolution(
-                        stored[len(auto_start) :]
+                        stored[len(auto_start) :], current
                     )
             initial_snapshot = session.snapshot()
             session.last_safe = initial_snapshot
@@ -855,6 +893,7 @@ class GameService:
                     "stats": {},
                     "alert": None,
                 }
+            self._save(session)
             return self._payload(
                 session,
                 include_plan=True,
@@ -883,6 +922,7 @@ class GameService:
                 "stats": {},
                 "alert": None,
             }
+            self._save(session)
             return self._payload(
                 session,
                 include_plan=True,
@@ -976,7 +1016,9 @@ class GameService:
                 result.stats.expanded,
             )
             if result.status == "solved":
-                session.solution_cache[key] = CachedSolution(result.solution, "solved", result.message)
+                session.solution_cache[key] = CachedSolution(
+                    result.solution, state.compact_freecells()
+                )
                 if current_key == key:
                     safe_snapshot = session.snapshot()
                     session.last_safe = safe_snapshot
@@ -1009,6 +1051,7 @@ class GameService:
                 )
             if current_key == key:
                 session.check = payload
+                self._save(session)
             # A stale result is still useful for the cache, but must not
             # overwrite the check state of the current position.
 

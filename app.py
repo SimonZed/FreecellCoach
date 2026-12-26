@@ -35,6 +35,7 @@ from db.migrator import DatabaseTooNewError
 from db.repository import Database
 from engine.rules import legal_moves, describe_move
 from engine.state import State
+from preferences import clean_preferences, default_preferences, load_preferences
 from game_service import ApiError, GameService
 from solver import fcsolve_available, solve
 from workers.deal_pool import DealPool
@@ -62,6 +63,7 @@ def create_app(
     app.config["SECRET_KEY"] = config.SECRET_KEY
     app.config["JSON_AS_ASCII"] = False
 
+    starter_deals = Path(seed_path) if seed_path is not None else config.SEED_DB_PATH
     database = Database(db_path) if db_path is not None else Database()
     database.init_schema()
     if seed_path is not None:
@@ -94,6 +96,7 @@ def create_app(
             texts=TEXTS,
             lessons=lessons_with_progress(database),
             card_formats=_card_formats(),
+            preferences=load_preferences(database),
             config={
                 "pool_enabled": config.POOL_ENABLED,
                 "auto_play": config.AUTO_PLAY_DEFAULT,
@@ -190,6 +193,11 @@ def create_app(
             cells=int(cells) if cells not in (None, "") else None,
         )
         return jsonify(payload)
+
+    @app.get("/api/game/current")
+    def current_game() -> Any:
+        """Game in progress, kept between two launches (null if there is none)."""
+        return jsonify({"game": service.current_game()})
 
     @app.get("/api/game/<session_id>")
     def game_state(session_id: str) -> Any:
@@ -402,27 +410,28 @@ def create_app(
 
     @app.route("/api/settings", methods=["GET", "POST"])
     def settings() -> Any:
-        defaults = {
-            "theme": "light",
-            "animations": True,
-            "speed": 1.0,
-            "auto_play": config.AUTO_PLAY_DEFAULT,
-            "no_net": config.NO_NET_DEFAULT,
-            "hint_level": "medium",
-        }
-        saved = database.get_setting("preferences", {})
+        preferences = load_preferences(database)
         if request.method == "GET":
-            data = dict(defaults)
-            if isinstance(saved, dict):
-                data.update(saved)
-            return jsonify(data)
-        data = _request_data()
-        merged = dict(defaults)
-        if isinstance(saved, dict):
-            merged.update(saved)
-        merged.update({key: value for key, value in data.items() if key in defaults})
-        database.set_setting("preferences", merged)
-        return jsonify(merged)
+            return jsonify(preferences)
+        preferences = clean_preferences({**preferences, **_request_data()})
+        database.set_setting("preferences", preferences)
+        return jsonify(preferences)
+
+    @app.post("/api/settings/reset")
+    def reset_settings() -> Any:
+        """Put every preference back to its default; progress is not touched."""
+        preferences = default_preferences()
+        database.set_setting("preferences", preferences)
+        return jsonify(preferences)
+
+    @app.post("/api/progress/reset")
+    def reset_progress() -> Any:
+        """Erase all progress; preferences are not touched."""
+        count = service.reset_progress(starter_deals)
+        sync_progress(database)
+        return jsonify(
+            {"ok": True, "starter_deals": count, "lessons": lessons_with_progress(database)}
+        )
 
     @app.get("/api/pool")
     def pool_status() -> Any:

@@ -64,11 +64,11 @@ def _insert_deal(
     return int(cursor.lastrowid)
 
 
-def test_fresh_database_gets_version_1(tmp_path) -> None:
+def test_fresh_database_gets_latest_version(tmp_path) -> None:
     database = Database(tmp_path / "fresh.db", backup_dir=tmp_path / "backups")
     database.init_schema()
     with database.connect() as connection:
-        assert read_user_version(connection) == 1
+        assert read_user_version(connection) == 2
     assert not (tmp_path / "backups").exists()
 
 
