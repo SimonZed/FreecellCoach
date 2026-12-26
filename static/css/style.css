@@ -1383,7 +1383,9 @@ body.is-busy .board-panel { opacity: 0.78; pointer-events: none; }
 
 .sidebar[data-density="3"] { gap: 7px; }
 .sidebar[data-density="3"] .deal-summary .eyebrow, .sidebar[data-density="3"] .deal-subtitle { display: none; }
-.sidebar[data-density="3"] .difficulty-row { margin: -14px 54px 0 0; }
+.sidebar[data-density="3"] .level-orb { width: 34px; height: 34px; }
+.sidebar[data-density="3"] .level-orb small { display: none; }
+.sidebar[data-density="3"] .difficulty-row { margin-top: 4px; }
 .sidebar[data-density="3"] .plan-list { gap: 3px; }
 .sidebar[data-density="3"] .section-head { margin-bottom: 5px; }
 .sidebar[data-density="3"] .hint-block { margin-top: 8px; padding-top: 7px; }
