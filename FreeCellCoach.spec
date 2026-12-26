@@ -51,10 +51,13 @@ hiddenimports = [
     "clr_loader",
     "tkinter",
 ]
-hiddenimports += collect_submodules("webview")
+# webview.__pyinstaller only serves the build and would pull PyInstaller itself in.
+hiddenimports += collect_submodules(
+    "webview", filter=lambda name: not name.startswith("webview.__pyinstaller")
+)
 
-# Optional packages that PyInstaller picks up when they are installed on the
-# build computer. The game never uses them, and leaving them out keeps the
+# Optional packages and build tools that PyInstaller picks up when they are
+# installed on the build computer. The game never uses them, and leaving them out keeps the
 # package in line with THIRD-PARTY-LICENSES.txt.
 EXCLUDES = [
     "pytest",
@@ -66,6 +69,13 @@ EXCLUDES = [
     "win32evtlog",
     "win32evtlogutil",
     "pywintypes",
+    "webview.__pyinstaller",
+    "PyInstaller",
+    "altgraph",
+    "pefile",
+    "ordlookup",
+    "packaging",
+    "win32ctypes",
 ]
 
 a = Analysis(
